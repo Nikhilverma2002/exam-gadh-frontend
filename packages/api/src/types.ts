@@ -702,10 +702,16 @@ export interface NoteLibrarySubject {
   code: string;
   nameEn: string;
   nameHi: string;
+  category?: 'book' | 'current_affairs';
+  lang?: 'en' | 'hi' | null;
   topics: NoteLibraryTopic[];
   completedCount: number;
 }
 export interface NoteLibrary {
+  exams: Array<{ id: string; shortEn: string; shortHi: string }>;
+  exam: string | null;
+  stages: Array<'prelims' | 'mains'>;
+  stage: 'prelims' | 'mains' | null;
   subjects: NoteLibrarySubject[];
   premium: boolean;
   freeSections: number;

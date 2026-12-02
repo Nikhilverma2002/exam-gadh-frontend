@@ -9,9 +9,9 @@ import { Empty, ErrorBox, ProgressBar, Row, Screen, ScreenHeader, Skeleton, T } 
 
 export default function SubjectTopics() {
   const { code } = useLocalSearchParams<{ code: string }>();
-  const { t, b, num } = useI18n();
+  const { t, b, num, lang } = useI18n();
   const { api } = useAuth();
-  const lib = useQuery({ queryKey: ['note-library'], queryFn: () => api.noteLibrary() });
+  const lib = useQuery({ queryKey: ['note-library', 'doc', lang], queryFn: () => api.noteLibrary({ lang }) });
   const subject = lib.data?.subjects.find((s) => s.code === code);
   const premium = !!lib.data?.premium;
   return (

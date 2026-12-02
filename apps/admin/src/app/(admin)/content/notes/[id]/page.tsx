@@ -36,19 +36,21 @@ export default function NoteEditorPage() {
   const [titleHi, setTitleHi] = useState('');
   const [access, setAccess] = useState<'free' | 'paid'>('free');
   const [published, setPublished] = useState(false);
+  const [part, setPart] = useState('');
+  const [order, setOrder] = useState(0);
   const [sections, setSections] = useState<SectionForm[]>([blank(1)]);
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
     const n = note.data;
     if (!n) return;
-    setSlug(String(n.id)); setSubjectCode(String(n.subjectCode)); setTitleEn(String(n.titleEn)); setTitleHi(String(n.titleHi)); setAccess(n.access as 'free' | 'paid'); setPublished(!!n.published);
+    setSlug(String(n.id)); setSubjectCode(String(n.subjectCode)); setTitleEn(String(n.titleEn)); setTitleHi(String(n.titleHi)); setAccess(n.access as 'free' | 'paid'); setPublished(!!n.published); setPart(String(n.part ?? '')); setOrder(Number(n.sort ?? 0));
     setSections((n.sections as StoredSection[]).map((s) => ({ anchor: s.anchor, titleEn: s.en?.title ?? '', titleHi: s.hi?.title ?? '', bodyEn: blocksToText(s.en?.blocks), bodyHi: blocksToText(s.hi?.blocks) })));
   }, [note.data]);
 
   const set = (i: number, patch: Partial<SectionForm>) => setSections((x) => x.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const body = () => ({
-    id: slug.trim().toLowerCase(), subjectCode, titleEn: titleEn.trim(), titleHi: titleHi.trim(), access, published,
+    id: slug.trim().toLowerCase(), subjectCode, titleEn: titleEn.trim(), titleHi: titleHi.trim(), access, published, part: part.trim(), sort: order,
     sections: sections.map((s) => ({ anchor: s.anchor.trim(), ...(s.bodyEn.trim() ? { en: { title: s.titleEn.trim() || s.anchor, blocks: textToBlocks(s.bodyEn) } } : {}), ...(s.bodyHi.trim() ? { hi: { title: s.titleHi.trim() || s.anchor, blocks: textToBlocks(s.bodyHi) } } : {}) })),
   });
   const save = useMutation({
@@ -62,14 +64,16 @@ export default function NoteEditorPage() {
   const canWrite = can('content:write');
   return (
     <>
-      <PageHeader title={isNew ? 'New note' : titleEn || 'Note'} subtitle="Write each section in Hindi, English or both. Start a line with # for a heading or - for a list item; a blank line starts a new paragraph." />
+      <PageHeader title={isNew ? 'New note' : titleEn || 'Note'} subtitle="Write each section in Hindi, English or both. A blank line starts a new block. # heading, ## sub-heading, - list item, > highlighted box, | a | b | table row, ![alt](img/key.webp) picture. [b] [i] [k] red term [h] blue note." />
       <div className="space-y-4">
         <Card className="grid gap-4 sm:grid-cols-2">
           <Field label="Id *" hint="Short and permanent, lower-case. It appears in links.">{(p) => <Input {...p} value={slug} onChange={(e) => setSlug(e.target.value)} disabled={!isNew} />}</Field>
-          <Field label="Subject *">{(p) => <Select {...p} value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)}><option value="">Choose</option>{tree.data?.subjects.map((s) => <option key={s.code} value={s.code}>{s.nameEn}</option>)}</Select>}</Field>
+          <Field label="Document *" hint="The book or guide this chapter belongs to.">{(p) => <Select {...p} value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)}><option value="">Choose</option>{tree.data?.subjects.map((s) => <option key={s.code} value={s.code}>{s.nameEn}</option>)}</Select>}</Field>
           <Field label="Title (English) *">{(p) => <Input {...p} value={titleEn} onChange={(e) => setTitleEn(e.target.value)} />}</Field>
           <Field label="Title (Hindi) *">{(p) => <Input {...p} lang="hi" value={titleHi} onChange={(e) => setTitleHi(e.target.value)} />}</Field>
-          <Field label="Access">{(p) => <Select {...p} value={access} onChange={(e) => setAccess(e.target.value as 'free' | 'paid')}><option value="free">Free</option><option value="paid">Paid</option></Select>}</Field>
+          <Field label="Part / group heading" hint="Chapters with the same part are listed together under it in the app.">{(p) => <Input {...p} value={part} onChange={(e) => setPart(e.target.value)} />}</Field>
+          <Field label="Order" hint="Position inside the document (1, 2, 3 ...).">{(p) => <Input {...p} type="number" min={0} value={order} onChange={(e) => setOrder(Number(e.target.value) || 0)} />}</Field>
+          <Field label="Access" hint="Paid: free students read only the first few subtopics, then see the premium banner.">{(p) => <Select {...p} value={access} onChange={(e) => setAccess(e.target.value as 'free' | 'paid')}><option value="free">Free</option><option value="paid">Paid</option></Select>}</Field>
           {can('content:publish') ? <div className="self-end"><Checkbox checked={published} onChange={(e) => setPublished(e.target.checked)} label="Published (visible to students)" /></div> : null}
         </Card>
         {sections.map((s, i) => (

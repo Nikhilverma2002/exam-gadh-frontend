@@ -1,5 +1,5 @@
 import type { Http } from './client';
-import type { AdminLoginResult, AdminMe, ContentStatus, Dashboard, QuestionDetail, QuestionInput, QuestionListFilter, QuestionReportRow, QuestionRow, TaxonomyTree } from './admin-types';
+import type { NoteDocument, AdminLoginResult, AdminMe, ContentStatus, Dashboard, QuestionDetail, QuestionInput, QuestionListFilter, QuestionReportRow, QuestionRow, TaxonomyTree } from './admin-types';
 import type { Page } from './types';
 import type { AdminCoupon, AdminDoubtRow, AdminDoubtThread, AdminMentorDetail, AdminMentorRow, AdminOrderDetail, AdminOrderRow, AdminPlan, AdminTestDetail, AdminTestRow, AdminUserDetail, AdminUserRow, AuditRow, BuilderVersion, ContentRow, ContentStatusName, CreateTestInput, DoubtStats, ImportCommitResult, ImportJobRow, ImportPreview, PickResult, PickRule, ReconcileReport, SeriesRow, SettingsView, StaffRole, StaffRow, TestAnalytics, TestKindName, VersionConfig } from './admin-types';
 
@@ -39,6 +39,9 @@ export function createAdminApi(http: Http) {
     deletePaper: (id: string) => http.delete<void>(`/admin/taxonomy/papers/${id}`),
     setPaperSubjects: (id: string, subjectCodes: string[]) => http.put<void>(`/admin/taxonomy/papers/${id}/subjects`, { subjectCodes }),
     taxCreate: (kind: 'subjects' | 'topics' | 'subtopics', b: Record<string, unknown>) => http.post<unknown>(`/admin/taxonomy/${kind}`, b),
+    noteDocuments: () => http.get<NoteDocument[]>('/admin/note-documents'),
+    updateNoteDocument: (code: string, b: Omit<NoteDocument, 'code' | 'published' | 'draft'>) => http.patch<unknown>(`/admin/note-documents/${code}`, b),
+    publishNoteDocument: (code: string, published: boolean) => http.post<{ notes: number; published: boolean }>(`/admin/note-documents/${code}/publish`, { published }),
     taxPatch: (kind: 'subjects' | 'topics' | 'subtopics', code: string, b: Record<string, unknown>) => http.patch<unknown>(`/admin/taxonomy/${kind}/${code}`, b),
     taxDelete: (kind: 'subjects' | 'topics' | 'subtopics', code: string) => http.delete<void>(`/admin/taxonomy/${kind}/${code}`),
 

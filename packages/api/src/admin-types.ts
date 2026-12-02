@@ -509,3 +509,16 @@ export interface StaffRow {
   createdAt: string;
   [k: string]: unknown;
 }
+
+export interface NoteDocument {
+  code: string;
+  nameEn: string;
+  nameHi: string;
+  examId: string | null;
+  stage: 'prelims' | 'mains' | 'both';
+  lang: 'en' | 'hi' | null;
+  category: 'book' | 'current_affairs';
+  sort: number;
+  published: number;
+  draft: number;
+}

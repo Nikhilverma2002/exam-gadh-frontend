@@ -72,7 +72,7 @@ export function createStudentApi(http: Http) {
     battleMe: () => http.get<BattleMe>('/battle/me'),
     battleLeaderboard: () => http.get<BattleLeaderboard>('/battle/leaderboard'),
     notesList: (subject?: string) => http.get<NoteListItem[]>('/notes', { subject }),
-    noteLibrary: () => http.get<NoteLibrary>('/library/notes'),
+    noteLibrary: (q?: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains' }) => http.get<NoteLibrary>('/library/notes', q),
     markNoteRead: (id: string, done: boolean) => (done ? http.put<{ completed: boolean }>(`/notes/${id}/read`) : http.delete<{ completed: boolean }>(`/notes/${id}/read`)),
     noteDetail: (id: string) => http.get<NoteDetail>(`/notes/${id}`),
     likeNote: (id: string) => http.put<{ liked: boolean; likes: number }>(`/notes/${id}/like`),
