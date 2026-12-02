@@ -12,7 +12,7 @@ import { adminErrorText } from '@/lib/errors';
 const docFields: FieldSpec[] = [
   { key: 'nameEn', label: 'Name (English)', type: 'text', required: true },
   { key: 'nameHi', label: 'Name (Hindi)', type: 'text', required: true, lang: 'hi' },
-  { key: 'examId', label: 'Exam', type: 'select', nullable: true, options: [['cgpsc', 'CGPSC'], ['vyapam', 'Vyapam'], ['si', 'Sub-Inspector'], ['patwari', 'Patwari']], hint: 'Empty = shown under every exam.' },
+  { key: 'examId', label: 'Exam', type: 'select', nullable: true, options: [], hint: 'Empty = shown under every exam.' },
   { key: 'stage', label: 'Stage', type: 'select', required: true, options: [['prelims', 'Prelims'], ['mains', 'Mains'], ['both', 'Both']] },
   { key: 'lang', label: 'Language', type: 'select', nullable: true, options: [['en', 'English'], ['hi', 'Hindi']], hint: 'Hindi students see Hindi documents, English students English ones. Empty = both.' },
   { key: 'category', label: 'Kind', type: 'select', required: true, options: [['book', 'Book / guide'], ['current_affairs', 'Current affairs']] },
@@ -25,6 +25,7 @@ export default function NotesPage() {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const tree = useQuery({ queryKey: ['taxonomy'], queryFn: () => api.taxonomy(), staleTime: 60_000 });
   const docs = useQuery({ queryKey: ['note-documents'], queryFn: () => api.noteDocuments() });
   const [editing, setEditing] = useState<NoteDocument | null>(null);
   const [doc, setDoc] = useState('');
@@ -47,7 +48,7 @@ export default function NotesPage() {
               act: can('content:write') ? <div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={() => setEditing(d)}>Edit</Button>{can('content:publish') ? <Button size="sm" variant="ghost" loading={bulk.isPending && bulk.variables?.code === d.code} onClick={() => bulk.mutate({ code: d.code, published: d.draft > 0 })}>{d.draft > 0 ? 'Publish all' : 'Hide all'}</Button> : null}</div> : null } }))} />
         </div>
       )}
-      {editing ? <EditDialog open recordKey={editing.code} title={`Edit ${editing.nameEn}`} fields={docFields} editing initial={{ ...editing }} onClose={() => setEditing(null)} onSave={async (v) => { const { code: _c, published: _p, draft: _d, ...rest } = v as Record<string, unknown>; void [_c, _p, _d]; await api.updateNoteDocument(editing.code, rest as never); toast.show('Saved', 'success'); setEditing(null); void qc.invalidateQueries({ queryKey: ['note-documents'] }); }} /> : null}
+      {editing ? <EditDialog open recordKey={editing.code} title={`Edit ${editing.nameEn}`} fields={docFields.map((f) => (f.key === 'examId' ? { ...f, options: (tree.data?.exams ?? []).map((e) => [e.id, e.nameEn] as [string, string]) } : f))} editing initial={{ ...editing }} onClose={() => setEditing(null)} onSave={async (v) => { const { code: _c, published: _p, draft: _d, ...rest } = v as Record<string, unknown>; void [_c, _p, _d]; await api.updateNoteDocument(editing.code, rest as never); toast.show('Saved', 'success'); setEditing(null); void qc.invalidateQueries({ queryKey: ['note-documents'] }); }} /> : null}
       <h2 className="mb-2 text-lg font-bold">Chapters{doc ? <> in {docs.data?.find((d) => d.code === doc)?.nameEn ?? doc} <button type="button" className="ml-2 text-sm font-normal text-primary-700 underline" onClick={() => setDoc('')}>show all</button></> : null}</h2>
       <div className="mb-3 max-w-md"><label className="sr-only" htmlFor="n-search">Search notes</label><Input id="n-search" type="search" placeholder="Search by title or id" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} /></div>
       {q.isLoading ? <Skeleton className="h-40" /> : q.isError || !q.data ? <ErrorState message={adminErrorText(q.error)} onRetry={() => q.refetch()} /> : (
