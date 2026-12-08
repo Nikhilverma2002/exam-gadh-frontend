@@ -1,12 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Award, BookOpenCheck, Check, CalendarCheck, ClipboardList, MessageCircleQuestion, Newspaper, NotebookPen, ScrollText, Swords, type LucideIcon } from 'lucide-react-native';
+import { CalendarCheck, ClipboardList, MessageCircleQuestion, Newspaper, NotebookPen, ScrollText, Swords, type LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
-import { Drift, Float, Pulse, Reveal, Ring, Twinkle } from '@/anim';
-import { useExplored } from '@/lib/explored';
+import { Drift, Float, Reveal, Ring, Twinkle } from '@/anim';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { C, shadow, TONES, type Tone } from '@/theme';
 
@@ -14,10 +13,10 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** Design space is 360 wide; everything scales to the phone's width. */
 const DW = 360;
-const DH = 1040;
-const ROAD = 'M180 86 C180 146 268 150 268 214 C268 276 92 270 92 334 C92 396 262 392 262 456 C262 518 96 512 96 578 C96 640 240 634 240 700 C240 762 100 756 100 822 C100 884 262 878 262 944 C262 990 180 1000 180 1030';
+const DH = 900;
+const ROAD = 'M268 86 C268 148 92 142 92 206 C92 268 262 264 262 328 C262 390 96 384 96 450 C96 512 240 506 240 572 C240 634 100 628 100 694 C100 756 262 750 262 816';
 
-export const JOURNEY_KEYS = ['mock', 'tests', 'notes', 'ca', 'pyq', 'battle', 'doubts', 'planner'];
+export const JOURNEY_KEYS = ['tests', 'notes', 'ca', 'pyq', 'battle', 'doubts', 'planner'];
 
 interface Node {
   key: string;
@@ -27,17 +26,16 @@ interface Node {
   icon: LucideIcon;
   tone: Tone;
   href: string;
-  kind?: 'mock' | 'battle';
+  kind?: 'battle';
 }
 const NODES: Node[] = [
-  { key: 'mock', x: 180, y: 86, label: 'map.mock', icon: BookOpenCheck, tone: 'indigo', href: '/(tabs)/tests', kind: 'mock' },
-  { key: 'tests', x: 268, y: 214, label: 'map.tests', icon: ClipboardList, tone: 'sky', href: '/(tabs)/tests' },
-  { key: 'notes', x: 92, y: 334, label: 'map.notes', icon: NotebookPen, tone: 'mint', href: '/notes' },
-  { key: 'ca', x: 262, y: 456, label: 'map.ca', icon: Newspaper, tone: 'peach', href: '/ca' },
-  { key: 'pyq', x: 96, y: 578, label: 'map.pyq', icon: ScrollText, tone: 'lilac', href: '/pyq' },
-  { key: 'battle', x: 240, y: 700, label: 'app.battle.title', icon: Swords, tone: 'pink', href: '/battle', kind: 'battle' },
-  { key: 'doubts', x: 100, y: 822, label: 'nav.doubts', icon: MessageCircleQuestion, tone: 'gold', href: '/doubts' },
-  { key: 'planner', x: 262, y: 944, label: 'nav.planner', icon: CalendarCheck, tone: 'mint', href: '/planner' },
+  { key: 'tests', x: 268, y: 86, label: 'map.tests', icon: ClipboardList, tone: 'sky', href: '/(tabs)/tests' },
+  { key: 'notes', x: 92, y: 206, label: 'map.notes', icon: NotebookPen, tone: 'mint', href: '/notes' },
+  { key: 'ca', x: 262, y: 328, label: 'map.ca', icon: Newspaper, tone: 'peach', href: '/ca' },
+  { key: 'pyq', x: 96, y: 450, label: 'map.pyq', icon: ScrollText, tone: 'lilac', href: '/pyq' },
+  { key: 'battle', x: 240, y: 572, label: 'app.battle.title', icon: Swords, tone: 'pink', href: '/battle', kind: 'battle' },
+  { key: 'doubts', x: 100, y: 694, label: 'nav.doubts', icon: MessageCircleQuestion, tone: 'gold', href: '/doubts' },
+  { key: 'planner', x: 262, y: 816, label: 'nav.planner', icon: CalendarCheck, tone: 'mint', href: '/planner' },
 ];
 
 function Clouds({ k }: { k: number }) {
@@ -51,8 +49,8 @@ function Clouds({ k }: { k: number }) {
     <>
       <Drift distance={36 * k} duration={11000} style={{ position: 'absolute', left: 18 * k, top: 34 * k }}>{cloud(70 * k)}</Drift>
       <Drift distance={-30 * k} duration={13000} style={{ position: 'absolute', right: 24 * k, top: 300 * k }}>{cloud(56 * k)}</Drift>
-      <Drift distance={34 * k} duration={15000} style={{ position: 'absolute', left: 30 * k, top: 640 * k }}>{cloud(64 * k)}</Drift>
-      <Drift distance={-26 * k} duration={12000} style={{ position: 'absolute', right: 20 * k, top: 900 * k }}>{cloud(52 * k)}</Drift>
+      <Drift distance={34 * k} duration={15000} style={{ position: 'absolute', left: 30 * k, top: 560 * k }}>{cloud(64 * k)}</Drift>
+      <Drift distance={-26 * k} duration={12000} style={{ position: 'absolute', right: 20 * k, top: 760 * k }}>{cloud(52 * k)}</Drift>
     </>
   );
 }
@@ -76,6 +74,7 @@ function Road({ w, h }: { w: number; h: number }) {
           <Stop offset="1" stopColor="#EDE8FF" />
         </SvgGradient>
       </Defs>
+      <G transform={`translate(0 -${128})`}>
       <Path d={`M0 1000 C70 975 140 1010 210 990 S320 975 360 1000 L360 1040 L0 1040 Z`} fill="url(#hill)" />
       <Path d={ROAD} stroke="#C9BEFF" strokeWidth={40} strokeLinecap="round" fill="none" />
       <Path d={ROAD} stroke="url(#road)" strokeWidth={33} strokeLinecap="round" fill="none" />
@@ -91,29 +90,18 @@ function Road({ w, h }: { w: number; h: number }) {
       {[[130, 140], [60, 260], [300, 340], [140, 520], [300, 560], [160, 760], [50, 900], [300, 880]].map(([x, y], i) => (
         <Circle key={i} cx={x} cy={y} r={4.5} fill="#FF7A59" opacity={0.85} />
       ))}
+      </G>
     </Svg>
   );
 }
 
-function NodeView({ n, k, index, initial, mockNumber, liveOpen }: { n: Node; k: number; index: number; initial: string; mockNumber: number; liveOpen: boolean }) {
-  const { t, num } = useI18n();
-  const { seen, mark } = useExplored();
-  const done = seen.has(n.key);
-  const size = (n.kind === 'mock' ? 92 : 70) * k;
+function NodeView({ n, k, index, liveOpen }: { n: Node; k: number; index: number; liveOpen: boolean }) {
+  const { t } = useI18n();
+  const size = 70 * k;
   const [bg, from, to] = TONES[n.tone];
   const Icon = n.icon;
   const body =
-    n.kind === 'mock' ? (
-      <Pulse to={1.06}>
-        <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-          <Ring size={size} color="#8A76FF" />
-          <Ring size={size} color="#8A76FF" delay={900} />
-          <LinearGradient colors={['#8A76FF', '#4A2FD1']} style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 4, borderColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow.lift }}>
-            <Text style={{ color: C.white, fontSize: size * 0.42, fontWeight: '800' }}>{initial}</Text>
-          </LinearGradient>
-        </View>
-      </Pulse>
-    ) : n.kind === 'battle' ? (
+    n.kind === 'battle' ? (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Ring size={size} color="#E52E4D" />
         <LinearGradient colors={['#FF8A00', '#E52E4D', '#7B2FF7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size * 0.34, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: C.white, ...shadow.lift }}>
@@ -131,18 +119,13 @@ function NodeView({ n, k, index, initial, mockNumber, liveOpen }: { n: Node; k: 
         </LinearGradient>
       </View>
     );
-  const label = n.kind === 'mock' ? `${t('map.mock')} ${t('map.mock.n', { n: num(mockNumber) })}` : t(n.label);
+  const label = t(n.label);
   return (
     <View style={{ position: 'absolute', left: n.x * k - 60 * k, top: n.y * k - size / 2, width: 120 * k, alignItems: 'center' }}>
       <Reveal delay={150 + index * 90}>
-        <Pressable onPress={() => { mark(n.key); router.push(n.href as never); }} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+        <Pressable onPress={() => router.push(n.href as never)} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ alignItems: 'center', transform: [{ scale: pressed ? 0.94 : 1 }] })}>
           <Float amplitude={n.kind ? 3 : 5} duration={2200 + index * 180} delay={index * 140}>
             {body}
-            {done ? (
-              <View style={{ position: 'absolute', top: -4 * k, right: -4 * k, width: 24 * k, height: 24 * k, borderRadius: 12 * k, backgroundColor: '#16A34A', borderWidth: 2, borderColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
-                <Check size={14 * k} color={C.white} strokeWidth={3.5} />
-              </View>
-            ) : null}
           </Float>
           <View style={{ marginTop: 6, backgroundColor: 'rgba(255,255,255,0.96)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, ...shadow.card }}>
             <Text numberOfLines={1} style={{ fontSize: 12.5 * Math.max(k, 0.92), fontWeight: '800', color: C.ink }}>{label}</Text>
@@ -154,8 +137,7 @@ function NodeView({ n, k, index, initial, mockNumber, liveOpen }: { n: Node; k: 
 }
 
 /** The home screen's main feature: a winding, animated road with a tappable stop for every part of the app. */
-export function JourneyMap({ width, initial, mockNumber, liveOpen }: { width: number; initial: string; mockNumber: number; liveOpen: boolean }) {
-  const { t } = useI18n();
+export function JourneyMap({ width, liveOpen }: { width: number; liveOpen: boolean }) {
   const k = width / DW;
   const h = DH * k;
   return (
@@ -167,18 +149,8 @@ export function JourneyMap({ width, initial, mockNumber, liveOpen }: { width: nu
       <Twinkle size={7 * k} delay={900} color="#2FD6BF" style={{ position: 'absolute', left: 310 * k, top: 760 * k }} />
       <Road w={width} h={h} />
       {NODES.map((n, i) => (
-        <NodeView key={n.key} n={n} k={k} index={i} initial={initial} mockNumber={mockNumber} liveOpen={liveOpen} />
+        <NodeView key={n.key} n={n} k={k} index={i} liveOpen={liveOpen} />
       ))}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 10 * k, alignItems: 'center' }}>
-        <Float amplitude={4}>
-          <View style={{ width: 58 * k, height: 58 * k, borderRadius: 29 * k, overflow: 'hidden', ...shadow.lift }}>
-            <LinearGradient colors={['#FFD36B', '#E89A0C']} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-              <Award size={30 * k} color={C.white} />
-            </LinearGradient>
-          </View>
-        </Float>
-        <Text style={{ fontWeight: '800', color: '#A86A00', marginTop: 2, fontSize: 12.5 }}>{t('journey.finish')}</Text>
-      </View>
     </View>
   );
 }

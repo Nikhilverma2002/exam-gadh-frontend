@@ -8,7 +8,8 @@ import { ConfigFields } from '@/components/tests/config-fields';
 import { useAdmin } from '@/lib/auth';
 import { adminErrorText } from '@/lib/errors';
 
-const KINDS: Array<[TestKindName, string]> = [['mock', 'Full mock'], ['topic', 'Topic test'], ['subject', 'Subject test'], ['pyq', 'Previous year paper'], ['csat', 'CSAT'], ['sectional', 'Sectional'], ['daily', 'Daily quiz'], ['live', 'Live test'], ['diagnostic', 'Diagnostic']];
+const KINDS: Array<[TestKindName, string]> = [['mock', 'Full-length: Complete GS Test'], ['csat', 'Full-length: Complete Aptitude & Language Test'], ['subject', 'Subject-wise: Subject Test Paper'], ['topic', 'Subject-wise: Topic-wise Test Set'], ['live', 'Live Test'], ['pyq', 'Exam Special: previous year paper'], ['sectional', 'Exam Special: sectional'], ['daily', 'Exam Special: daily quiz'], ['diagnostic', 'Exam Special: diagnostic']];
+const AREAS: Array<[string, string]> = [['indian_gs','Indian GS'],['cg_gs','Chhattisgarh GS'],['maths','Mathematics'],['reasoning','Reasoning'],['language','Language']];
 
 export default function NewTestPage() {
   const { api } = useAdmin();
@@ -23,6 +24,8 @@ export default function NewTestPage() {
   const [access, setAccess] = useState<'free' | 'paid'>('free');
   const [topicCode, setTopicCode] = useState('');
   const [pyqYear, setPyqYear] = useState('');
+  const [area, setArea] = useState('');
+  const [sort, setSort] = useState('');
   const [config, setConfig] = useState<Partial<VersionConfig>>({ shuffleQuestions: true, countsTowardMerit: true });
 
   const exam = tree.data?.exams.find((e) => e.id === examId);
@@ -36,11 +39,11 @@ export default function NewTestPage() {
   };
 
   const create = useMutation({
-    mutationFn: () => api.createTest({ examId, paperId: paperId || undefined, titleEn: titleEn.trim(), titleHi: titleHi.trim(), kind, mode: live ? 'live' : 'static', access, topicCode: topicCode || undefined, pyqYear: kind === 'pyq' && pyqYear ? Number(pyqYear) : undefined, config }),
+    mutationFn: () => api.createTest({ examId, paperId: paperId || undefined, titleEn: titleEn.trim(), titleHi: titleHi.trim(), kind, mode: live ? 'live' : 'static', access, topicCode: topicCode || undefined, area: (area || undefined) as never, sort: sort ? Number(sort) : undefined, pyqYear: kind === 'pyq' && pyqYear ? Number(pyqYear) : undefined, config }),
     onSuccess: (r) => { void qc.invalidateQueries({ queryKey: ['admin-tests'] }); router.replace(`/tests/${r.test.id}`); },
   });
 
-  const ready = examId && titleEn.trim() && titleHi.trim() && (paperId || config.durationMin) && (!live || config.startsAt);
+  const ready = (kind !== 'subject' && kind !== 'topic' || area) && examId && titleEn.trim() && titleHi.trim() && (paperId || config.durationMin) && (!live || config.startsAt);
   return (
     <>
       <PageHeader title="New test" subtitle="Start from an exam paper pattern; you can change everything before publishing. You add the questions next." />
@@ -53,6 +56,8 @@ export default function NewTestPage() {
           <Field label="Type">{(p) => <Select {...p} value={kind} onChange={(e) => setKind(e.target.value as TestKindName)}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</Field>
           <Field label="Access">{(p) => <Select {...p} value={access} onChange={(e) => setAccess(e.target.value as 'free' | 'paid')}><option value="free">Free</option><option value="paid">Paid</option></Select>}</Field>
           {kind === 'topic' || kind === 'subject' ? <Field label="Topic">{(p) => <Select {...p} value={topicCode} onChange={(e) => setTopicCode(e.target.value)}><option value="">—</option>{tree.data?.subjects.flatMap((s) => s.topics).map((t) => <option key={t.code} value={t.code}>{t.nameEn}</option>)}</Select>}</Field> : null}
+          {kind === 'subject' || kind === 'topic' ? <Field label="Subject *" hint="Shows under Subject-wise Tests in this subject.">{(p) => <Select {...p} value={area} onChange={(e) => setArea(e.target.value)}><option value="">Choose</option>{AREAS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>}</Field> : null}
+          <Field label="Order in its list" hint="Smaller numbers first, e.g. 1 for Set 1.">{(p) => <Input {...p} type="number" min={0} value={sort} onChange={(e) => setSort(e.target.value)} />}</Field>
           {kind === 'pyq' ? <Field label="Year">{(p) => <Input {...p} type="number" min={1950} max={2100} value={pyqYear} onChange={(e) => setPyqYear(e.target.value)} />}</Field> : null}
         </Card>
         <Card><h2 className="mb-3 font-semibold">Timing and marking</h2><ConfigFields value={config} onChange={setConfig} live={live} /></Card>

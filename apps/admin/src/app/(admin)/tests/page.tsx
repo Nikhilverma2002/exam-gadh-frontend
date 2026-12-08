@@ -9,13 +9,14 @@ import { useAdmin } from '@/lib/auth';
 import { adminErrorText } from '@/lib/errors';
 import { fmtDateTime } from '@/lib/datetime';
 
-const KINDS: Array<[string, string]> = [['mock', 'Full mock'], ['topic', 'Topic test'], ['subject', 'Subject test'], ['pyq', 'Previous year'], ['csat', 'CSAT'], ['sectional', 'Sectional'], ['daily', 'Daily'], ['live', 'Live'], ['diagnostic', 'Diagnostic']];
+const KINDS: Array<[string, string]> = [['mock', 'Full-length: Complete GS'], ['csat', 'Full-length: Aptitude & Language'], ['subject', 'Subject test paper'], ['topic', 'Topic-wise test set'], ['live', 'Live test'], ['pyq', 'Exam special: previous year'], ['sectional', 'Exam special: sectional'], ['daily', 'Exam special: daily'], ['diagnostic', 'Exam special: diagnostic']];
+const AREAS: Array<[string, string]> = [['indian_gs','Indian GS'],['cg_gs','Chhattisgarh GS'],['maths','Mathematics'],['reasoning','Reasoning'],['language','Language']];
 
 function TestsInner() {
   const { api, can } = useAdmin();
   const f = useUrlFilters<Record<string, string | undefined>>();
   const [search, setSearch] = useState(f.get('q'));
-  const filters = { page: f.page, pageSize: 20, examId: f.get('exam') || undefined, kind: (f.get('kind') || undefined) as TestKindName | undefined, state: (f.get('state') || undefined) as 'draft' | 'published' | 'archived' | undefined, q: f.get('q') || undefined };
+  const filters = { page: f.page, pageSize: 20, examId: f.get('exam') || undefined, kind: (f.get('kind') || undefined) as TestKindName | undefined, area: (f.get('area') || undefined) as never, state: (f.get('state') || undefined) as 'draft' | 'published' | 'archived' | undefined, q: f.get('q') || undefined };
   const tree = useQuery({ queryKey: ['taxonomy'], queryFn: () => api.taxonomy(), staleTime: 60_000 });
   const q = useQuery({ queryKey: ['admin-tests', filters], queryFn: () => api.adminTests(filters), placeholderData: keepPreviousData });
   const set = (p: Record<string, string | undefined>) => f.set(p, '/tests');
@@ -30,6 +31,7 @@ function TestsInner() {
       <div className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-4">
         <FilterSelect id="t-exam" label="Any exam" value={f.get('exam')} onChange={(v) => set({ exam: v })} options={(tree.data?.exams ?? []).map((e) => [e.id, e.shortEn])} />
         <FilterSelect id="t-kind" label="Any type" value={f.get('kind')} onChange={(v) => set({ kind: v })} options={KINDS} />
+        <FilterSelect id="t-area" label="Any subject" value={f.get('area')} onChange={(v) => set({ area: v })} options={AREAS} />
         <FilterSelect id="t-state" label="Any state" value={f.get('state')} onChange={(v) => set({ state: v })} options={[['draft', 'Not published'], ['published', 'Published'], ['archived', 'Archived']]} />
       </div>
       {q.isLoading ? <Skeleton className="h-64" /> : q.isError || !q.data ? <ErrorState message={adminErrorText(q.error)} onRetry={() => q.refetch()} /> : (

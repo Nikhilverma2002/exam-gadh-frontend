@@ -16,6 +16,7 @@ const docFields: FieldSpec[] = [
   { key: 'stage', label: 'Stage', type: 'select', required: true, options: [['prelims', 'Prelims'], ['mains', 'Mains'], ['both', 'Both']] },
   { key: 'lang', label: 'Language', type: 'select', nullable: true, options: [['en', 'English'], ['hi', 'Hindi']], hint: 'Hindi students see Hindi documents, English students English ones. Empty = both.' },
   { key: 'category', label: 'Kind', type: 'select', required: true, options: [['book', 'Book / guide'], ['current_affairs', 'Current affairs']] },
+  { key: 'area', label: 'Section (Notes tab)', type: 'select', nullable: true, options: [['indian_gs','Indian GS'],['cg_gs','Chhattisgarh GS'],['maths','Mathematics'],['reasoning','Reasoning'],['language','Language']], hint: 'Where this book appears in Notes: Indian GS, CG GS, Maths, Reasoning or Language. Current-affairs documents appear in the Current Affairs section, not here.' },
   { key: 'sort', label: 'Order on the Notes page', type: 'number' },
 ];
 
@@ -43,7 +44,7 @@ export default function NotesPage() {
           <Table caption="Note documents" empty={<EmptyState title="No documents yet" />} columns={[{ key: 'n', header: 'Document' }, { key: 'w', header: 'Shown in' }, { key: 'c', header: 'Chapters' }, { key: 'act', header: '' }]}
             rows={docs.data.map((d) => ({ key: d.code, cells: {
               n: <button type="button" className="text-left font-semibold text-primary-700 underline" onClick={() => setDoc(d.code)}>{d.nameEn}</button>,
-              w: <span className="text-sm">{(d.examId ?? 'all exams').toUpperCase()} · {d.stage} · {d.lang ? (d.lang === 'hi' ? 'Hindi' : 'English') : 'both languages'} · {d.category === 'book' ? 'book' : 'current affairs'}</span>,
+              w: <span className="text-sm">{(d.examId ?? 'all exams').toUpperCase()} · {d.stage} · {d.lang ? (d.lang === 'hi' ? 'Hindi' : 'English') : 'both languages'} · {d.category === 'book' ? `book (${d.area ?? 'no section'})` : 'current affairs section'}</span>,
               c: <span className="text-sm">{d.published} live{d.draft ? `, ${d.draft} hidden` : ''}</span>,
               act: can('content:write') ? <div className="flex justify-end gap-2"><Button size="sm" variant="secondary" onClick={() => setEditing(d)}>Edit</Button>{can('content:publish') ? <Button size="sm" variant="ghost" loading={bulk.isPending && bulk.variables?.code === d.code} onClick={() => bulk.mutate({ code: d.code, published: d.draft > 0 })}>{d.draft > 0 ? 'Publish all' : 'Hide all'}</Button> : null}</div> : null } }))} />
         </div>

@@ -1,10 +1,12 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { CalendarCheck, ChevronRight, Crown, Eye, LogOut, MessageCircleQuestion, ShieldCheck } from 'lucide-react-native';
+import { useCallback } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { MistakeSummary, RatingCard } from '@/rating';
 import { C } from '@/theme';
 import { Button, Card, Chip, Row, Screen, Section, T, useTabPad } from '@/ui';
 
@@ -12,6 +14,10 @@ export default function MeTab() {
   const { t, lang, setLang, date } = useI18n();
   const { user, api, signOut, refreshUser } = useAuth();
   const pad = useTabPad();
+  const qc = useQueryClient();
+  const progress = useQuery({ queryKey: ['progress'], queryFn: () => api.progress() });
+  // coming back from a test or battle: the rating and the notebook change
+  useFocusEffect(useCallback(() => { void qc.invalidateQueries({ queryKey: ['progress'] }); }, [qc]));
   const toggle = useMutation({ mutationFn: (v: boolean) => api.updateMe({ showOnLeaderboard: v }), onSuccess: () => void refreshUser() });
   const changeLang = (l: 'hi' | 'en') => {
     setLang(l);
@@ -28,6 +34,13 @@ export default function MeTab() {
         <Text style={{ color: C.white, fontSize: 21, fontWeight: '800', marginTop: 10 }}>{user.name}</Text>
         <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>{user.email}</Text>
       </LinearGradient>
+
+      {progress.data ? (
+        <View style={{ gap: 14, marginTop: 16 }}>
+          <RatingCard p={progress.data} />
+          <MistakeSummary p={progress.data} />
+        </View>
+      ) : null}
 
       <Section title={t('app.me.plan')}>
         <Card onPress={() => router.push('/plans')}>

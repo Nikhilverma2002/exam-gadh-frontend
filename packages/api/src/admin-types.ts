@@ -1,4 +1,4 @@
-import type { Page, QuestionLang } from './types';
+import type { Page, QuestionLang, SyllabusArea } from './types';
 
 export type StaffRole = 'SUPER_ADMIN' | 'ADMIN' | 'CONTENT_EDITOR' | 'TEACHER' | 'SUPPORT';
 
@@ -199,6 +199,9 @@ export interface AdminTestRow {
   titleHi: string;
   examId: string;
   kind: TestKindName;
+  area?: SyllabusArea | null;
+  sort?: number;
+  topicCode?: string | null;
   mode: 'static' | 'live';
   access: 'free' | 'paid';
   archived: boolean;
@@ -301,6 +304,8 @@ export interface CreateTestInput {
   subjectCode?: string;
   topicCode?: string;
   pyqYear?: number;
+  area?: SyllabusArea | null;
+  sort?: number;
   config: Partial<VersionConfig>;
 }
 export interface TestAnalytics {
@@ -518,6 +523,7 @@ export interface NoteDocument {
   stage: 'prelims' | 'mains' | 'both';
   lang: 'en' | 'hi' | null;
   category: 'book' | 'current_affairs';
+  area?: SyllabusArea | null;
   sort: number;
   published: number;
   draft: number;

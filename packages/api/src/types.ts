@@ -65,6 +65,8 @@ export interface TestListItem {
   subjectCode: string | null;
   topicCode: string | null;
   pyqYear: number | null;
+  area?: string | null;
+  sort?: number;
   durationMin: number;
   questionCount: number;
   maxScore: number;
@@ -704,20 +706,37 @@ export interface NoteLibrarySubject {
   nameHi: string;
   category?: 'book' | 'current_affairs';
   lang?: 'en' | 'hi' | null;
+  area?: SyllabusArea | null;
   topics: NoteLibraryTopic[];
   completedCount: number;
 }
+/** The five boxes of the syllabus: shared by notes and subject-wise tests */
+export type SyllabusArea = 'indian_gs' | 'cg_gs' | 'maths' | 'reasoning' | 'language';
 export interface NoteLibrary {
   exams: Array<{ id: string; shortEn: string; shortHi: string }>;
   exam: string | null;
   stages: Array<'prelims' | 'mains'>;
   stage: 'prelims' | 'mains' | null;
+  /** syllabus areas present for this exam and stage, and the one being shown (null = all) */
+  areas: Array<{ area: SyllabusArea | 'other'; count: number }>;
+  area: SyllabusArea | 'other' | null;
   subjects: NoteLibrarySubject[];
   premium: boolean;
   freeSections: number;
 }
 
 // ---------------------------------------------------------------- 1-v-1 battle (REST side; the match itself runs over a socket)
+export interface BattleLevel {
+  /** 0 easy, 1 easy+medium, 2 medium, 3 medium+hard, 4 hard */
+  tier: number;
+  key: 'easy' | 'easy_medium' | 'medium' | 'medium_hard' | 'hard';
+  /** 0..1 progress towards the next review of the level */
+  progress: number;
+  unit: 'battles' | 'questions';
+  have: number;
+  need: number;
+  accuracyPct: number | null;
+}
 export interface BattleMe {
   points: number;
   played: number;
@@ -726,11 +745,15 @@ export interface BattleMe {
   draws: number;
   bestStreak: number;
   paid: boolean;
+  /** battles played today / allowed today (1 for free students, 5 for paid) */
   used: number;
   limit: number;
-  /** null on a paid plan (unlimited) */
-  freeLeft: number | null;
+  left: number;
   canPlay: boolean;
+  /** upgrade = a free student used the free battle; daily_cap = a paid student used all five */
+  blocked: 'upgrade' | 'daily_cap' | null;
+  resetsAt: string;
+  level: BattleLevel;
 }
 export interface BattleLeaderboard {
   entries: Array<{ rank: number; name: string; avatarUrl: string | null; points: number; played: number; wins: number; isMe: boolean }>;
@@ -746,4 +769,98 @@ export interface ChestState {
   points: number | null;
   /** eligible and not opened yet */
   available: boolean;
+}
+
+// ---------------------------------------------------------------- test tab hub
+export interface TestsHub {
+  full: { gs: { total: number; free: number; attempted: number }; csat: { total: number; free: number; attempted: number } };
+  subject: Array<{ area: SyllabusArea; subjectTests: number; topicSets: number; free: number; attempted: number }>;
+  live: { open: number; upcoming: number };
+  special: { total: number; attempted: number; kinds: Array<{ kind: TestKind; total: number }> };
+}
+export interface AreaTopic {
+  topicCode: string;
+  nameEn: string;
+  nameHi: string;
+  sets: number;
+  free: number;
+  attempted: number;
+}
+
+// ---------------------------------------------------------------- current-affairs section (monthly compilations)
+export interface CaNote {
+  id: string;
+  titleEn: string;
+  titleHi: string;
+  access: 'free' | 'paid';
+  part: string;
+  blurb: string;
+  sectionCount: number;
+  sort: number;
+  completed: boolean;
+}
+export interface CaRegion {
+  region: 'CG' | 'NAT';
+  code: string;
+  nameEn: string;
+  nameHi: string;
+  lang: 'en' | 'hi' | null;
+  topics: CaNote[];
+  months: Array<CaNote & { month: number | null }>;
+  completedCount: number;
+}
+export interface CaLibrary {
+  regions: CaRegion[];
+  premium: boolean;
+  freeSections: number;
+}
+
+// ---------------------------------------------------------------- profile rating and the mistake notebook
+export type RatingBand = 'beginner' | 'learner' | 'skilled' | 'expert' | 'master';
+export interface Progress {
+  rating: number | null;
+  band: RatingBand | null;
+  stars: number;
+  nextBand: RatingBand | null;
+  pointsToNext: number | null;
+  provisional: boolean;
+  accuracyPct: number | null;
+  avgTestPct: number | null;
+  testsTaken: number;
+  battlesPlayed: number;
+  questionsAnswered: number;
+  correct: number;
+  wrong: number;
+  trend: number[];
+  mistakes: { pending: number; mastered: number; weakTopics: Array<{ topicCode: string; nameEn: string; nameHi: string; count: number }> };
+}
+export interface MistakeItem {
+  questionId: string;
+  type: string;
+  topicCode: string | null;
+  topicEn: string | null;
+  topicHi: string | null;
+  en: { stem?: string; options?: string[]; explanation?: string; [k: string]: unknown } | null;
+  hi: { stem?: string; options?: string[]; explanation?: string; [k: string]: unknown } | null;
+  passage: { en?: string; hi?: string } | null;
+  correctOption: number;
+  wrongCount: number;
+  lastWrongAt: string;
+  source: 'test' | 'battle';
+  mastered: boolean;
+}
+export interface MistakeList {
+  state: 'pending' | 'mastered';
+  premium: boolean;
+  freeVisible: number;
+  total: number;
+  shown: number;
+  locked: number;
+  pending: number;
+  mastered: number;
+  minForRevision: number;
+  canRevise: boolean;
+  revisionSize: number;
+  offset: number;
+  items: MistakeItem[];
 }

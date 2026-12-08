@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Bot, Crown, Frown, Handshake, Swords, Trophy, Zap } from 'lucide-react-native';
+import { Bot, BookX, Crown, Frown, Handshake, Swords, Trophy, Zap } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Alert, BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { Options, pick, QuestionBody } from '@/question';
 import { C, shadow } from '@/theme';
+import { CapWall, LevelCard, PremiumWall, QuotaCard } from '@/battle-cards';
 import { Badge, Button, Card, Row, ScreenHeader, Screen, StatTile, T } from '@/ui';
 import { BarChart3, Layers } from 'lucide-react-native';
 
@@ -61,7 +62,8 @@ export default function BattleScreen() {
   }, [s.phase, t, cancel]);
 
   const m = me.data;
-  const limit = s.error?.code === 'BATTLE_LIMIT' || (m && !m.canPlay);
+  // a free student who used the day's battle sees the Premium offer; a Premium student who used all five sees the calm "come back tomorrow"
+  const wall: 'upgrade' | 'daily_cap' | null = s.error?.code === 'BATTLE_DAILY_CAP' ? 'daily_cap' : s.error?.code === 'BATTLE_LIMIT' ? 'upgrade' : (m?.blocked ?? null);
   const openPlans = () => router.push('/plans');
 
   // ---------------------------------------------------------------- idle: lobby
@@ -80,6 +82,19 @@ export default function BattleScreen() {
           </Row>
         </LinearGradient>
 
+        {m ? <QuotaCard m={m} /> : null}
+
+        {wall && m ? (
+          wall === 'daily_cap' ? <CapWall m={m} /> : <PremiumWall m={m} />
+        ) : (
+          <View style={{ marginTop: 16, gap: 10 }}>
+            {s.error?.code === 'BATTLE_UNAVAILABLE' ? <T v="small" color={C.warn} center>{t('app.battle.unavailable')}</T> : s.error ? <T v="small" color={C.danger} center>{s.error.message}</T> : null}
+            <Button title={t('app.battle.play')} icon={Zap} onPress={() => { clearError(); find(); }} />
+          </View>
+        )}
+
+        {m ? <LevelCard m={m} /> : null}
+
         {m ? (
           <Row gap={10} style={{ marginTop: 14 }}>
             <StatTile icon={Trophy} value={num(m.points)} label={t('app.battle.points')} colors={['#7D67FF', '#4A2FD1']} />
@@ -88,20 +103,6 @@ export default function BattleScreen() {
           </Row>
         ) : null}
 
-        {limit ? (
-          <Card style={{ marginTop: 16, alignItems: 'center', gap: 8 }}>
-            <Crown size={30} color={C.gold} />
-            <T v="h2" center>{t('app.battle.limit.title')}</T>
-            <T v="body" center>{t('app.battle.limit.body', { n: m?.limit ?? 5 })}</T>
-            <Button title={t('app.battle.limit.cta')} variant="accent" onPress={openPlans} style={{ alignSelf: 'stretch', marginTop: 6 }} />
-          </Card>
-        ) : (
-          <View style={{ marginTop: 18, gap: 10 }}>
-            {m && m.freeLeft !== null ? <T v="small" center>{t('app.battle.freeLeft', { n: m.freeLeft })}</T> : null}
-            {s.error?.code === 'BATTLE_UNAVAILABLE' ? <T v="small" color={C.warn} center>{t('app.battle.unavailable')}</T> : s.error ? <T v="small" color={C.danger} center>{s.error.message}</T> : null}
-            <Button title={t('app.battle.play')} icon={Zap} onPress={() => { clearError(); find(); }} />
-          </View>
-        )}
         <View style={{ marginTop: 10 }}>
           <Button title={t('app.battle.leaderboard')} variant="ghost" icon={BarChart3} onPress={() => router.push('/battle/leaderboard')} />
         </View>
@@ -203,15 +204,24 @@ export default function BattleScreen() {
           </Row>
           {e.you.pointsDelta > 0 ? <Text style={{ color: '#FFF2CC', fontSize: 20, fontWeight: '800', marginTop: 12 }}>{t('app.battle.earned', { n: e.you.pointsDelta })}</Text> : null}
         </LinearGradient>
-        {e.you.freeLeft !== null && e.you.freeLeft <= 0 ? (
-          <Card style={{ marginTop: 16, alignItems: 'center', gap: 8 }}>
-            <Crown size={28} color={C.gold} />
-            <T v="h3" center>{t('app.battle.limit.title')}</T>
-            <Button title={t('app.battle.limit.cta')} variant="accent" onPress={openPlans} style={{ alignSelf: 'stretch' }} />
-          </Card>
+        <Card style={{ marginTop: 16 }}>
+          <Row>
+            <BookX size={22} color={C.primary} />
+            <T v="small" style={{ flex: 1 }}>{t('battle.saved')}</T>
+          </Row>
+          <Button title={t('battle.openNotebook')} variant="soft" small onPress={() => router.push('/mistakes')} style={{ marginTop: 10 }} />
+        </Card>
+        {e.you.left !== null && e.you.left <= 0 ? (
+          m?.paid ? <CapWall m={m} /> : m ? <PremiumWall m={m} /> : (
+            <Card style={{ marginTop: 16, alignItems: 'center', gap: 8 }}>
+              <Crown size={28} color={C.gold} />
+              <T v="h3" center>{t('battle.upgrade.title')}</T>
+              <Button title={t('battle.upgrade.cta')} variant="accent" onPress={openPlans} style={{ alignSelf: 'stretch' }} />
+            </Card>
+          )
         ) : null}
         <View style={{ marginTop: 18, gap: 10 }}>
-          {e.you.freeLeft === null || e.you.freeLeft > 0 ? <Button title={t('app.battle.again')} icon={Zap} onPress={() => { reset(); void me.refetch(); }} /> : null}
+          {e.you.left === null || e.you.left > 0 ? <Button title={t('app.battle.again')} icon={Zap} onPress={() => { reset(); void me.refetch(); }} /> : null}
           <Button title={t('app.battle.home')} variant="soft" onPress={() => router.replace('/')} />
         </View>
       </Screen>

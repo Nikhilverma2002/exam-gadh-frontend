@@ -14,6 +14,7 @@ export interface Matched {
   total: number;
   roundMs: number;
   countdownMs: number;
+  tier?: number;
   you: Side;
   opponent: Side & { isBot: boolean };
 }
@@ -37,7 +38,7 @@ export interface Reveal {
 export interface End {
   result: 'win' | 'loss' | 'draw';
   forfeit: boolean;
-  you: { score: number; correct: number; pointsDelta: number; rating: number | null; freeLeft: number | null };
+  you: { score: number; correct: number; pointsDelta: number; rating: number | null; left: number | null; level: import('@eg/api').BattleLevel | null };
   opponent: { name: string; isBot: boolean; score: number; correct: number };
 }
 export type Phase = 'idle' | 'finding' | 'matched' | 'question' | 'reveal' | 'end';
@@ -89,7 +90,7 @@ export function useBattle() {
     });
     s.on('connect', () => patch({ connected: true }));
     s.on('disconnect', () => patch({ connected: false }));
-    s.on('battle:error', (e: BattleError) => patch({ error: e, phase: e.code === 'BATTLE_LIMIT' ? 'idle' : 'idle' }));
+    s.on('battle:error', (e: BattleError) => patch({ error: e, phase: 'idle' }));
     s.on('battle:matched', (m: Matched) => {
       battleId.current = m.battleId;
       patch({ phase: 'matched', matched: m, scores: { you: 0, opponent: 0 }, end: null, reveal: null, error: null });

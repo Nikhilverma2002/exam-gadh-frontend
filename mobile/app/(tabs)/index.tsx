@@ -8,9 +8,8 @@ import { Reveal } from '@/anim';
 import { ChestModal } from '@/home/chest';
 import { RankCard, ScoreStrip, WeakSpotCard } from '@/home/cards';
 import { MissionHero } from '@/home/hero';
-import { JOURNEY_KEYS, JourneyMap } from '@/journey';
+import { JourneyMap } from '@/journey';
 import { useAuth } from '@/lib/auth';
-import { useExplored } from '@/lib/explored';
 import { useI18n } from '@/lib/i18n';
 import { C, shadow } from '@/theme';
 import { Badge, Card, ErrorBox, Row, Screen, Section, Skeleton, Sticker, T, useTabPad } from '@/ui';
@@ -19,7 +18,6 @@ export default function HomeTab() {
   const { t, b, num } = useI18n();
   const { api, user } = useAuth();
   const qc = useQueryClient();
-  const { seen } = useExplored();
   const pad = useTabPad();
   const { width: screenW } = useWindowDimensions();
   const mapW = Math.min(screenW, 560) - 32;
@@ -101,9 +99,9 @@ export default function HomeTab() {
           {h.weakTopics[0] ? <WeakSpotCard topic={h.weakTopics[0]} /> : null}
           <ScoreStrip tests={h.series.reduce((n, x) => n + x.attempted, 0) || h.trend.length} avg={avg} points={battle.data?.points ?? null} />
 
-          <Section title={t('home.journey')} action={<Badge text={t('journey.explored', { n: JOURNEY_KEYS.filter((k) => seen.has(k)).length, total: JOURNEY_KEYS.length })} tone="indigo" />}>
+          <Section title={t('home.journey')}>
             <T v="muted" style={{ marginTop: -6, marginBottom: 12 }}>{t('journey.sub')}</T>
-            <JourneyMap width={mapW} initial={(first[0] ?? 'E').toUpperCase()} mockNumber={series ? Math.min(series.total, series.attempted + 1) : 1} liveOpen={h.live.some((l) => l.state === 'open')} />
+            <JourneyMap width={mapW} liveOpen={h.live.some((l) => l.state === 'open')} />
           </Section>
 
           {h.dailyQuiz.available ? (

@@ -1,5 +1,5 @@
 import type { Http } from './client';
-import type { NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
+import type { AreaTopic, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
 
 export interface TestFilters {
   examId?: string;
@@ -9,6 +9,12 @@ export interface TestFilters {
   access?: 'free' | 'paid';
   seriesId?: string;
   pyqYear?: number;
+  /** subject-wise tests of one syllabus area */
+  area?: string;
+  /** several kinds, comma separated: 'pyq,sectional' */
+  kinds?: string;
+  /** 'sort' lists papers and sets in order */
+  order?: 'sort' | 'new';
   page?: number;
   pageSize?: number;
 }
@@ -45,6 +51,8 @@ export function createStudentApi(http: Http) {
     unreadCount: () => http.get<{ unread: number }>('/notifications/unread-count'),
 
     tests: (f: TestFilters = {}) => http.get<Page<TestListItem>>('/tests', { ...f }),
+    testsHub: () => http.get<TestsHub>('/tests/hub'),
+    areaTopics: (area: string) => http.get<AreaTopic[]>(`/tests/areas/${area}/topics`),
     test: (id: string) => http.get<TestDetail>(`/tests/${id}`),
     testLeaderboard: (id: string, limit = 50) => http.get<TestLeaderboard>(`/tests/${id}/leaderboard`, { limit }),
 
@@ -72,7 +80,11 @@ export function createStudentApi(http: Http) {
     battleMe: () => http.get<BattleMe>('/battle/me'),
     battleLeaderboard: () => http.get<BattleLeaderboard>('/battle/leaderboard'),
     notesList: (subject?: string) => http.get<NoteListItem[]>('/notes', { subject }),
-    noteLibrary: (q?: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains' }) => http.get<NoteLibrary>('/library/notes', q),
+    noteLibrary: (q?: { lang?: 'en' | 'hi'; exam?: string; stage?: 'prelims' | 'mains'; area?: string }) => http.get<NoteLibrary>('/library/notes', q),
+    caLibrary: (q?: { lang?: 'en' | 'hi' }) => http.get<CaLibrary>('/library/ca', q),
+    progress: () => http.get<Progress>('/me/progress'),
+    mistakes: (q: { state?: 'pending' | 'mastered'; topicCode?: string; offset?: number; limit?: number } = {}) => http.get<MistakeList>('/me/mistakes', { ...q }),
+    startMistakeRevision: (count = 10) => http.post<{ testId: string; questions: number; durationMin: number }>('/me/mistakes/revision', { count }),
     markNoteRead: (id: string, done: boolean) => (done ? http.put<{ completed: boolean }>(`/notes/${id}/read`) : http.delete<{ completed: boolean }>(`/notes/${id}/read`)),
     noteDetail: (id: string) => http.get<NoteDetail>(`/notes/${id}`),
     likeNote: (id: string) => http.put<{ liked: boolean; likes: number }>(`/notes/${id}/like`),

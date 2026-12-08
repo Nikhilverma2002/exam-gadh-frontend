@@ -39,7 +39,7 @@ const verifyFields: FieldSpec[] = [
   { key: 'note', label: 'Note (optional)', type: 'text' },
 ];
 const subjectFields: FieldSpec[] = [{ key: 'code', label: 'Code', type: 'text', required: true, createOnly: true, hint: 'Capital letters and underscores, e.g. POLITY' }, { key: 'nameEn', label: 'Name (English)', type: 'text', required: true }, { key: 'nameHi', label: 'Name (Hindi)', type: 'text', required: true, lang: 'hi' }, { key: 'sort', label: 'Order', type: 'number' }];
-const topicFields: FieldSpec[] = [...subjectFields, { key: 'weight', label: 'Weight', type: 'number', step: 0.1, min: 0.1, max: 10, hint: 'How much this topic counts in study plans (1 = normal)' }];
+const topicFields: FieldSpec[] = [...subjectFields, { key: 'area', label: 'Section (Tests & Notes)', type: 'select', nullable: true, options: [['indian_gs','Indian GS'],['cg_gs','Chhattisgarh GS'],['maths','Mathematics'],['reasoning','Reasoning'],['language','Language']], hint: 'Which Subject-wise box this topic belongs to.' }, { key: 'weight', label: 'Weight', type: 'number', step: 0.1, min: 0.1, max: 10, hint: 'How much this topic counts in study plans (1 = normal)' }];
 const subtopicFields: FieldSpec[] = subjectFields;
 
 type Dlg = { kind: 'exam'; exam?: TaxExam } | { kind: 'paper'; examId: string; paper?: TaxExamPaper } | { kind: 'verify'; exam: TaxExam } | { kind: 'subjects'; paper: TaxExamPaper } | { kind: 'tax'; level: 'subjects' | 'topics' | 'subtopics'; parent?: string; row?: Record<string, unknown> } | { kind: 'delete'; label: string; run: () => Promise<unknown> } | null;
