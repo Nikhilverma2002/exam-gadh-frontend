@@ -1,0 +1,67 @@
+name: android-apk
+# Builds an installable release APK of the phone app. Run it from GitHub: Actions > android-apk > Run workflow.
+# The APK is attached to the run (Artifacts > examgadh-apk). The job summary shows the signing SHA-1:
+# register it once in Google Cloud Console > Credentials > OAuth client ID (Android, package com.examgadh.app)
+# so Google sign-in works. Optional secrets for a fixed key: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD
+# (alias "examgadh"). Without them a keystore is created once and kept in the Actions cache.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+      - name: Typecheck
+        run: npx tsc --noEmit -p .
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Restore signing key cache
+        id: kscache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/examgadh.keystore
+          key: examgadh-keystore-v1
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          KS="$GITHUB_WORKSPACE/examgadh.keystore"
+          PASS="${KS_PASS:-examgadh-build}"
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$KS"; fi
+          if [ ! -f "$KS" ]; then
+            keytool -genkeypair -v -keystore "$KS" -storepass "$PASS" -keypass "$PASS" -alias examgadh \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ExamGadh, O=ExamGadh, C=IN"
+          fi
+          echo "KS=$KS" >> "$GITHUB_ENV"; echo "KS_PASS_EFF=$PASS" >> "$GITHUB_ENV"
+          SHA1=$(keytool -list -v -keystore "$KS" -alias examgadh -storepass "$PASS" | grep 'SHA1:' | head -1 | sed 's/.*SHA1: //')
+          { echo "### Signing SHA-1 (register for Google sign-in)"; echo; echo "\`$SHA1\`"; echo; echo "Package: \`com.examgadh.app\`"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Build release APK
+        working-directory: mobile/android
+        run: |
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$KS" \
+            -Pandroid.injected.signing.store.password="$KS_PASS_EFF" \
+            -Pandroid.injected.signing.key.alias=examgadh \
+            -Pandroid.injected.signing.key.password="$KS_PASS_EFF"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: examgadh-apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
