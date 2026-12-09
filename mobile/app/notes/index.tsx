@@ -36,24 +36,24 @@ export default function NotesHome() {
     <Screen refreshing={lib.isRefetching} onRefresh={() => void lib.refetch()} header={<ScreenHeader title={t('app.learn.notes')} subtitle={t('app.learn.notes.sub')} right={d ? (d.premium ? <Crown size={22} color="#E89A0C" /> : <Lock size={20} color={C.faint} />) : undefined} />}>
       {lib.isLoading ? <><Skeleton h={90} /><Skeleton h={90} /></> : lib.isError || !d ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => void lib.refetch()} /> : (
         <>
-          {d.exams.length > 1 ? (
+          {(d.exams ?? []).length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
-              {d.exams.map((e) => <Chip key={e.id} label={b(e.shortEn, e.shortHi)} active={d.exam === e.id} onPress={() => { setExam(e.id); setStage(undefined); setArea(undefined); }} />)}
+              {(d.exams ?? []).map((e) => <Chip key={e.id} label={b(e.shortEn, e.shortHi)} active={d.exam === e.id} onPress={() => { setExam(e.id); setStage(undefined); setArea(undefined); }} />)}
             </ScrollView>
           ) : null}
-          {d.stages.length > 1 ? (
+          {(d.stages ?? []).length > 1 ? (
             <View style={{ flexDirection: 'row', backgroundColor: C.primarySoft, borderRadius: 16, padding: 4, marginBottom: 14 }}>
-              {d.stages.map((st) => (
+              {(d.stages ?? []).map((st) => (
                 <Pressable key={st} onPress={() => { setStage(st); setArea(undefined); }} accessibilityRole="button" accessibilityState={{ selected: d.stage === st }} style={{ flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: d.stage === st ? C.white : 'transparent' }}>
                   <Text style={{ fontWeight: '800', color: d.stage === st ? C.primaryDark : C.muted }}>{t(`app.notes.stage.${st}`)}</Text>
                 </Pressable>
               ))}
             </View>
           ) : null}
-          {d.areas.length > 1 ? (
+          {(d.areas ?? []).length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>
               <Chip label={t('na.all')} active={!d.area} onPress={() => setArea(undefined)} />
-              {d.areas.map((a) => <Chip key={a.area} label={t(`th.area.${a.area}` as MessageKey)} active={d.area === a.area} onPress={() => setArea(a.area)} />)}
+              {(d.areas ?? []).map((a) => <Chip key={a.area} label={t(`th.area.${a.area}` as MessageKey)} active={d.area === a.area} onPress={() => setArea(a.area)} />)}
             </ScrollView>
           ) : null}
           {books.length === 0 ? <Empty text={t('app.notes.noDocs')} /> : books.map((s, i) => card(s, i))}
