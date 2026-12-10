@@ -1,5 +1,5 @@
 import type { Http } from './client';
-import type { AreaTopic, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
+import type { AreaSubject, AreaTopic, CaFacets, TestSearch, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
 
 export interface TestFilters {
   examId?: string;
@@ -11,6 +11,8 @@ export interface TestFilters {
   pyqYear?: number;
   /** subject-wise tests of one syllabus area */
   area?: string;
+  /** title search */
+  q?: string;
   /** several kinds, comma separated: 'pyq,sectional' */
   kinds?: string;
   /** 'sort' lists papers and sets in order */
@@ -28,6 +30,7 @@ export interface CaFilters {
   from?: string;
   to?: string;
   q?: string;
+  order?: 'new' | 'old';
 }
 
 export interface TestLeaderboard {
@@ -52,6 +55,9 @@ export function createStudentApi(http: Http) {
 
     tests: (f: TestFilters = {}) => http.get<Page<TestListItem>>('/tests', { ...f }),
     testsHub: () => http.get<TestsHub>('/tests/hub'),
+    areaSubjects: (area: string) => http.get<AreaSubject[]>(`/tests/areas/${area}/subjects`),
+    searchTests: (q: string) => http.get<TestSearch>('/tests/search', { q }),
+    caFacets: (f: { category?: 'CG' | 'NAT'; month?: string } = {}) => http.get<CaFacets>('/ca/facets', { ...f }),
     areaTopics: (area: string) => http.get<AreaTopic[]>(`/tests/areas/${area}/topics`),
     test: (id: string) => http.get<TestDetail>(`/tests/${id}`),
     testLeaderboard: (id: string, limit = 50) => http.get<TestLeaderboard>(`/tests/${id}/leaderboard`, { limit }),

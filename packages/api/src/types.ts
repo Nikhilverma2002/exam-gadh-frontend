@@ -782,9 +782,33 @@ export interface AreaTopic {
   topicCode: string;
   nameEn: string;
   nameHi: string;
+  subjectCode: string;
+  subjectEn: string;
+  subjectHi: string;
   sets: number;
   free: number;
   attempted: number;
+}
+
+/** A subject of a subject-wise area, e.g. "Indian Polity & Governance": its Subject Test Papers and Topic-wise Test Sets. */
+export interface AreaSubject {
+  code: string;
+  nameEn: string;
+  nameHi: string;
+  papers: number;
+  sets: number;
+  topics: number;
+  free: number;
+  attempted: number;
+}
+export interface TestSearch {
+  subjects: Array<{ code: string; nameEn: string; nameHi: string; area: SyllabusArea; papers: number; sets: number }>;
+  topics: Array<{ topicCode: string; nameEn: string; nameHi: string; area: SyllabusArea; subjectCode: string; subjectEn: string; subjectHi: string; sets: number }>;
+}
+/** Month strip and category chips of the day-wise current-affairs feed. `label` is "English|हिन्दी" (underscores for spaces). */
+export interface CaFacets {
+  months: Array<{ month: string; count: number }>;
+  categories: Array<{ topic: string; label: string; n: number }>;
 }
 
 // ---------------------------------------------------------------- current-affairs section (monthly compilations)

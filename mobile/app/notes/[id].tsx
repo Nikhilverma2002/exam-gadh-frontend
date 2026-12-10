@@ -4,12 +4,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, ArrowRight, ArrowUp, Bookmark, Check, Crown, Heart, Lock, Search, X } from 'lucide-react-native';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Image, type ScrollViewInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { type ScrollViewInstance, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pop, Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { RichText, stripMarks } from '@/rich';
+import { ZoomableImage } from '@/zoom-image';
 import { C, shadow } from '@/theme';
 import { ErrorBox, Row, Skeleton, T } from '@/ui';
 
@@ -40,7 +41,7 @@ function Table({ head, rows, k }: { head?: string[] | null; rows: string[][]; k:
 
 function Picture({ b }: { b: Extract<NoteBlock, { t: 'img' }> }) {
   if (!b.u) return null;
-  return <Image source={{ uri: b.u }} accessibilityLabel={b.a || undefined} resizeMode="contain" style={{ width: '100%', aspectRatio: b.w && b.h ? b.w / b.h : 1.5, marginVertical: 8, borderRadius: 12 }} />;
+  return <ZoomableImage uri={b.u} label={b.a || undefined} aspectRatio={b.w && b.h ? b.w / b.h : 1.5} />;
 }
 
 function Block({ b, k }: { b: NoteBlock; k: number }) {

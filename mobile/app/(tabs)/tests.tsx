@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { BookOpenCheck, ChevronRight, LayoutGrid, Radio, Star, type LucideIcon } from 'lucide-react-native';
+import { BookOpenCheck, ChevronRight, LayoutGrid, Radio, Search, Star, type LucideIcon } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 import { Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
@@ -71,7 +71,11 @@ export default function TestsTab() {
   return (
     <Screen bottomPad={pad} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <T v="h1" style={{ paddingTop: 12 }}>{t('th.title')}</T>
-      <T v="muted" style={{ marginBottom: 16 }}>{t('th.sub')}</T>
+      <T v="muted" style={{ marginBottom: 12 }}>{t('th.sub')}</T>
+      <Pressable onPress={() => router.push('/browse/search' as never)} accessibilityRole="search" accessibilityLabel={t('th.search')} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.white, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 13, marginBottom: 16, opacity: pressed ? 0.85 : 1, ...shadow.card })}>
+        <Search size={19} color={C.primary} />
+        <Text style={{ flex: 1, fontSize: 14.5, color: C.muted }}>{t('th.search')}</Text>
+      </Pressable>
       {q.isLoading ? (
         <View style={{ gap: 12 }}><Skeleton h={176} /><Skeleton h={176} /></View>
       ) : q.isError || !h ? (

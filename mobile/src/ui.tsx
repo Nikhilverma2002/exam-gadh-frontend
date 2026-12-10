@@ -26,13 +26,13 @@ export function T({ v = 'body', style, children, numberOfLines, color, center }:
 }
 
 // ---------------------------------------------------------------- layout
-export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, bottomPad = 24, header, footer }: { children: ReactNode; scroll?: boolean; refreshing?: boolean; onRefresh?: () => void; padded?: boolean; bottomPad?: number; header?: ReactNode; footer?: ReactNode }) {
+export function Screen({ children, scroll = true, refreshing, onRefresh, padded = true, bottomPad = 24, header, footer, keyboardShouldPersistTaps }: { keyboardShouldPersistTaps?: 'always' | 'never' | 'handled'; children: ReactNode; scroll?: boolean; refreshing?: boolean; onRefresh?: () => void; padded?: boolean; bottomPad?: number; header?: ReactNode; footer?: ReactNode }) {
   const content = padded ? { paddingHorizontal: 16, paddingBottom: bottomPad } : { paddingBottom: bottomPad };
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
       {header}
       {scroll ? (
-        <ScrollView contentContainerStyle={content} showsVerticalScrollIndicator={false} refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} /> : undefined}>
+        <ScrollView contentContainerStyle={content} keyboardShouldPersistTaps={keyboardShouldPersistTaps} showsVerticalScrollIndicator={false} refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={C.primary} colors={[C.primary]} /> : undefined}>
           {children}
         </ScrollView>
       ) : (
