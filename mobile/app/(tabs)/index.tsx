@@ -11,6 +11,7 @@ import { MissionHero } from '@/home/hero';
 import { JourneyMap } from '@/journey';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { PremiumPill, usePremium } from '@/premium';
 import { C, shadow } from '@/theme';
 import { Badge, Card, ErrorBox, Row, Screen, Section, Skeleton, Sticker, T, useTabPad } from '@/ui';
 
@@ -35,6 +36,7 @@ export default function HomeTab() {
     }, [qc]),
   );
 
+  const member = usePremium();
   const first = (user?.name ?? '').split(' ')[0];
   const h = q.data;
   const live = h?.live[0];
@@ -61,7 +63,10 @@ export default function HomeTab() {
               <Text style={{ color: C.white, fontSize: 20, fontWeight: '800' }}>{(first[0] ?? 'E').toUpperCase()}</Text>
             </LinearGradient>
           </Pressable>
-          <Text style={{ fontSize: 20, fontWeight: '800', color: C.primaryDark, letterSpacing: -0.3 }}>ExamGadh</Text>
+          <Row gap={6}>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: C.primaryDark, letterSpacing: -0.3 }}>ExamGadh</Text>
+            {member.premium ? <PremiumPill /> : null}
+          </Row>
           <Pressable onPress={() => router.push('/notifications')} accessibilityRole="button" accessibilityLabel={t('nav.notifications')} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center', ...shadow.card }}>
             <Bell size={20} color={C.primary} />
             {(h?.unreadNotifications ?? 0) > 0 ? <View style={{ position: 'absolute', top: 9, right: 11, width: 10, height: 10, borderRadius: 5, backgroundColor: C.danger, borderWidth: 2, borderColor: C.white }} /> : null}

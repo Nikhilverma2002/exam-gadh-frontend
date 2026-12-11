@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { BookOpen, Crown, Lock } from 'lucide-react-native';
+import { BookOpen, ChevronRight, Crown, Lock, Search, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { C, shadow } from '@/theme';
@@ -19,6 +19,9 @@ export default function NotesHome() {
   const [area, setArea] = useState<string | undefined>();
   const lib = useQuery({ queryKey: ['note-library', lang, exam, stage, area], queryFn: () => api.noteLibrary({ lang, exam, stage, area }), placeholderData: (prev) => prev });
   const d = lib.data;
+  const [q, setQ] = useState('');
+  const term = q.trim();
+  const found = useQuery({ queryKey: ['note-search', lang, term], queryFn: () => api.searchNotes(term, lang), enabled: term.length >= 2, placeholderData: (prev) => prev });
   const books = d?.subjects ?? [];
   const card = (s: NonNullable<typeof d>['subjects'][number], i: number) => (
     <Pressable key={s.code} onPress={() => router.push(`/notes/s/${s.code}`)} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, backgroundColor: C.white, borderRadius: 22, padding: 14, marginBottom: 10, ...shadow.card })}>
@@ -33,9 +36,29 @@ export default function NotesHome() {
     </Pressable>
   );
   return (
-    <Screen refreshing={lib.isRefetching} onRefresh={() => void lib.refetch()} header={<ScreenHeader title={t('app.learn.notes')} subtitle={t('app.learn.notes.sub')} right={d ? (d.premium ? <Crown size={22} color="#E89A0C" /> : <Lock size={20} color={C.faint} />) : undefined} />}>
+    <Screen keyboardShouldPersistTaps="handled" refreshing={lib.isRefetching} onRefresh={() => void lib.refetch()} header={<ScreenHeader title={t('app.learn.notes')} subtitle={t('app.learn.notes.sub')} right={d ? (d.premium ? <Crown size={22} color="#E89A0C" /> : <Lock size={20} color={C.faint} />) : undefined} />}>
       {lib.isLoading ? <><Skeleton h={90} /><Skeleton h={90} /></> : lib.isError || !d ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => void lib.refetch()} /> : (
         <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.white, borderRadius: 18, paddingHorizontal: 14, marginBottom: 12, ...shadow.card }}>
+            <Search size={18} color={C.muted} />
+            <TextInput value={q} onChangeText={setQ} placeholder={t('ns.ph')} placeholderTextColor={C.faint} returnKeyType="search" style={{ flex: 1, paddingVertical: 12, fontSize: 15, color: C.ink }} accessibilityLabel={t('ns.title')} />
+            {q ? <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="clear"><X size={18} color={C.muted} /></Pressable> : null}
+          </View>
+          {term.length >= 2 ? (
+            found.isLoading ? <><Skeleton h={70} /><Skeleton h={70} /></> : (found.data?.items ?? []).length === 0 ? <Empty text={t('ns.none')} /> : (found.data?.items ?? []).map((n) => (
+              <Pressable key={n.id} onPress={() => router.push(`/notes/${n.id}`)} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, backgroundColor: C.white, borderRadius: 18, padding: 14, marginBottom: 8, ...shadow.card })}>
+                <Row>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <T v="h3" style={{ fontSize: 15 }} numberOfLines={2}>{b(n.titleEn, n.titleHi)}</T>
+                    <T v="small" numberOfLines={1}>{b(n.subjectEn, n.subjectHi)}{n.inTitle ? '' : ` · ${t('ns.inText')}`}</T>
+                  </View>
+                  {n.access === 'paid' && !d.premium ? <Lock size={15} color={C.faint} /> : null}
+                  <ChevronRight size={20} color={C.faint} />
+                </Row>
+              </Pressable>
+            ))
+          ) : (
+          <>
           {(d.exams ?? []).length > 1 ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
               {(d.exams ?? []).map((e) => <Chip key={e.id} label={b(e.shortEn, e.shortHi)} active={d.exam === e.id} onPress={() => { setExam(e.id); setStage(undefined); setArea(undefined); }} />)}
@@ -57,6 +80,8 @@ export default function NotesHome() {
             </ScrollView>
           ) : null}
           {books.length === 0 ? <Empty text={t('app.notes.noDocs')} /> : books.map((s, i) => card(s, i))}
+          </>
+          )}
         </>
       )}
     </Screen>

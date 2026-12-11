@@ -1,5 +1,5 @@
 import type { Http } from './client';
-import type { AreaSubject, AreaTopic, CaFacets, TestSearch, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
+import type { NoteSearchItem, OfficialSyllabus, PlannerCalendar, PlannerCreateBody, PlannerOptions, PlannerState, PlannerSubjects, PlannerTask, PlannerUpdateBody, AreaSubject, AreaTopic, CaFacets, TestSearch, CaLibrary, MistakeList, Progress, TestsHub, NoteLibrary, BattleLeaderboard, ChestState, BattleMe, NoteDetail, NoteListItem, Subject, Analytics, BillingPlan, CaItem, CaMonth, CreatedOrder, DoubtCreateBody, DoubtListItem, DoubtQuota, DoubtStatus, DoubtThread, Entitlement, Faq, InterviewQuestion, MaterialDetail, MaterialItem, MentorRequestView, NotificationPage, OrderRow, OverallLeaderboard, PlanToday, PracticeBody, PresignedPost, PyqFrequency, PyqYears, Receipt, Revision, SeriesDetail, SeriesSummary, BookmarkBody, Bookmarks, QuestionNote, ReportReason, AttemptResultView, Home, Updates, AttemptView, Exam, LeaderboardEntry, Me, Page, Review, SaveStateBody, SaveStateResult, TestDetail, TestKind, TestListItem, User } from './types';
 
 export interface TestFilters {
   examId?: string;
@@ -125,6 +125,20 @@ export function createStudentApi(http: Http) {
     // study planner
     mentor: () => http.get<{ requests: MentorRequestView[] }>('/mentor'),
     mentorToday: () => http.get<PlanToday>('/mentor/today'),
+    searchNotes: (q: string, lang?: 'en' | 'hi') => http.get<{ items: NoteSearchItem[] }>('/library/notes/search', { q, ...(lang ? { lang } : {}) }),
+    interviewNotes: (lang?: 'en' | 'hi') => http.get<NoteLibrary>('/library/interview', lang ? { lang } : {}),
+    syllabus: (examId: string, stage: 'prelims' | 'mains') => http.get<OfficialSyllabus>('/syllabus', { examId, stage }),
+    plannerOptions: () => http.get<PlannerOptions>('/planner/options'),
+    planner: () => http.get<PlannerState>('/planner'),
+    plannerCreate: (b: PlannerCreateBody) => http.post<PlannerState>('/planner', b),
+    plannerUpdate: (b: PlannerUpdateBody) => http.patch<PlannerState>('/planner', b),
+    plannerReset: () => http.delete<{ ok: true }>('/planner'),
+    plannerReschedule: () => http.post<PlannerState>('/planner/reschedule'),
+    plannerSubjects: () => http.get<PlannerSubjects>('/planner/subjects'),
+    plannerCalendar: (month: string) => http.get<PlannerCalendar>('/planner/calendar', { month }),
+    plannerDay: (date: string) => http.get<{ date: string; tasks: PlannerTask[] }>('/planner/day', { date }),
+    plannerTask: (id: string, action: 'done' | 'skip' | 'undo') => http.post<PlannerState>(`/planner/tasks/${id}/${action}`),
+    plannerMove: (id: string, b: { date: string; startMin?: number }) => http.put<PlannerState>(`/planner/tasks/${id}/move`, b),
     requestPlan: (b: { examId: string; hoursPerDay: number; examDate?: string }) => http.post<MentorRequestView>('/mentor/requests', b),
     // billing
     plans: () => http.get<BillingPlan[]>('/plans'),

@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { I18nProvider, useI18n } from '@/lib/i18n';
 import { ExploredProvider } from '@/lib/explored';
 import { OnboardingProvider, useOnboarding } from '@/lib/onboarding';
+import { showAlarmsInForeground } from '@/study-alarms';
 import { C } from '@/theme';
 import { Loading } from '@/ui';
 
@@ -40,6 +41,8 @@ function Gate() {
   if (chosen === null || done === null || status === 'loading') return <Loading />;
   return <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: C.bg } }} />;
 }
+
+showAlarmsInForeground();
 
 export default function Root() {
   const [qc] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false } } }));
