@@ -4,10 +4,11 @@ import { router } from 'expo-router';
 import { AlarmClock, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Flag, GraduationCap, RotateCcw, Target, TriangleAlert, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
-import { ApiError, type PlannerCreateBody, type PlannerOptions, type PlannerPlan, type PlannerRoutine, type PlannerStage, type PlannerState, type PlannerTask, type PlannerWarning } from '@eg/api';
+import { ApiError, type PlannerCreateBody, type PlannerLimits, type PlannerOptions, type PlannerPlan, type PlannerRoutine, type PlannerStage, type PlannerState, type PlannerTask, type PlannerWarning } from '@eg/api';
 import { Reveal } from '@/anim';
 import { useAuth } from '@/lib/auth';
 import { useI18n, type MessageKey } from '@/lib/i18n';
+import { PremiumBanner } from '@/premium';
 import { DEFAULT_ROUTINE, fmtTime, RoutineForm, routineValid } from '@/planner-parts';
 import { cancelStudyAlarms, ensureAlarmPermission, syncStudyAlarms } from '@/study-alarms';
 import { C, shadow, type Tone } from '@/theme';
@@ -21,8 +22,20 @@ const TYPE: Record<PlannerTask['type'], { icon: LucideIcon; tone: Tone; label: M
   mock: { icon: ClipboardList, tone: 'pink', label: 'planner.type.mock' },
 };
 
+const premiumBanner = (t: (k: MessageKey, v?: Record<string, string | number>) => string) => <PremiumBanner title={t('sp.premium.title')} sub={t('sp.premium.sub')} cta={t('sp.premium.cta')} />;
+
+function LimitNote({ l }: { l: PlannerLimits }) {
+  const { t, num } = useI18n();
+  return (
+    <View style={{ backgroundColor: C.primarySofter, borderRadius: 14, padding: 10, gap: 2 }}>
+      <T v="small" color={C.primaryDark}>{t('sp.limit.plans', { a: num(l.plansUsed), b: num(l.plansMax) })}</T>
+      <T v="small" color={C.primaryDark}>{t('sp.limit.edit', { a: num(Math.max(0, l.editsMax - l.editsUsed)), b: num(l.editsMax) })}</T>
+    </View>
+  );
+}
+
 // ---------------------------------------------------------------- first-time wizard
-function Wizard({ options, onDone }: { options: PlannerOptions; onDone: (s: PlannerState) => void }) {
+function Wizard({ options, onDone, onCancel }: { options: PlannerOptions; onDone: (s: PlannerState) => void; onCancel?: () => void }) {
   const { t, b } = useI18n();
   const { api } = useAuth();
   const [step, setStep] = useState(0);
@@ -103,7 +116,7 @@ function Wizard({ options, onDone }: { options: PlannerOptions; onDone: (s: Plan
       ) : null}
 
       <Row gap={10}>
-        {step > 0 ? <Button title={t('common.back')} variant="soft" onPress={back} style={{ flex: 1 }} /> : null}
+        {step > 0 ? <Button title={t('common.back')} variant="soft" onPress={back} style={{ flex: 1 }} /> : onCancel ? <Button title={t('app.cancel')} variant="soft" onPress={onCancel} style={{ flex: 1 }} /> : null}
         {step < 3 ? <Button title={t('sp.next')} disabled={!canNext} onPress={next} style={{ flex: 2 }} /> : <Button title={t('sp.create')} icon={Check} loading={go.isPending} onPress={() => void submit()} style={{ flex: 2 }} />}
       </Row>
     </View>
@@ -267,13 +280,16 @@ function CalendarTab({ s, act, busy }: { s: Active; act: (t: PlannerTask, a: 'do
 }
 
 // ---------------------------------------------------------------- edit
-function EditTab({ s, onSaved }: { s: Active; onSaved: (n: PlannerState) => void }) {
+function EditTab({ s, onSaved, onNew }: { s: Active; onSaved: (n: PlannerState) => void; onNew: () => void }) {
   const { t, b } = useI18n();
   const { api } = useAuth();
   const qc = useQueryClient();
   const p = s.plan;
   const [routine, setRoutine] = useState<PlannerRoutine>({ hoursPerDay: p.hoursPerDay, studyDays: p.studyDays, wakeMin: p.wakeMin, bedMin: p.bedMin, workStartMin: p.workStartMin, workEndMin: p.workEndMin, window: p.window, level: p.level, remindersOn: p.remindersOn, wakeAlarmOn: p.wakeAlarmOn, examDate: p.examDate });
   const [bias, setBias] = useState<Record<string, number>>(p.subjectBias ?? {});
+  const lim = s.limits;
+  const noEdits = lim.editsUsed >= lim.editsMax;
+  const canNew = lim.plansUsed < lim.plansMax;
   const subjects = useQuery({ queryKey: ['planner-subjects'], queryFn: () => api.plannerSubjects() });
   const save = useMutation({
     mutationFn: async () => {
@@ -289,6 +305,8 @@ function EditTab({ s, onSaved }: { s: Active; onSaved: (n: PlannerState) => void
   });
   return (
     <View style={{ gap: 14 }}>
+      <LimitNote l={lim} />
+      {!lim.premium ? premiumBanner(t) : noEdits ? <T v="small" center>{t('sp.limit.editNone')}</T> : null}
       <Section title={t('sp.edit.subjects')}>
         <T v="small" style={{ marginBottom: 8 }}>{t('sp.edit.subjects.sub')}</T>
         {subjects.isLoading ? <Skeleton h={120} /> : (
@@ -318,16 +336,17 @@ function EditTab({ s, onSaved }: { s: Active; onSaved: (n: PlannerState) => void
       <Section title={t('sp.edit.routine')}>
         <RoutineForm value={routine} onChange={setRoutine} />
       </Section>
-      <Button title={t('sp.save')} icon={Check} disabled={!routineValid(routine)} loading={save.isPending} onPress={() => save.mutate()} />
+      <Button title={t('sp.save')} icon={Check} disabled={!routineValid(routine) || noEdits} loading={save.isPending} onPress={() => save.mutate()} />
       <T v="small" center>{t('sp.save.note')}</T>
-      <Button title={t('sp.reset')} variant="soft" onPress={() => Alert.alert(t('sp.reset'), t('sp.reset.ask'), [{ text: t('app.cancel'), style: 'cancel' }, { text: t('sp.reset'), style: 'destructive', onPress: () => reset.mutate() }])} />
+      {canNew ? <Button title={t('sp.limit.newPlan')} variant="soft" onPress={() => Alert.alert(t('sp.limit.newPlan'), t('sp.limit.newConfirm'), [{ text: t('app.cancel'), style: 'cancel' }, { text: t('sp.limit.newPlan'), onPress: onNew }])} /> : null}
+      <Button title={t('sp.reset')} variant="soft" onPress={() => Alert.alert(t('sp.reset'), lim.premium ? t('sp.reset.ask') : `${t('sp.reset.ask')} ${t('sp.limit.freeUsed')}`, [{ text: t('app.cancel'), style: 'cancel' }, { text: t('sp.reset'), style: 'destructive', onPress: () => reset.mutate() }])} />
       <Button title={t('sp.mentor')} variant="soft" onPress={() => router.push('/planner-mentor')} />
     </View>
   );
 }
 
 // ---------------------------------------------------------------- dashboard
-function Dashboard({ s, setState }: { s: Active; setState: (n: PlannerState) => void }) {
+function Dashboard({ s, setState, onNew }: { s: Active; setState: (n: PlannerState) => void; onNew: () => void }) {
   const { t, b, date, num } = useI18n();
   const { api } = useAuth();
   const qc = useQueryClient();
@@ -379,7 +398,7 @@ function Dashboard({ s, setState }: { s: Active; setState: (n: PlannerState) => 
             </Section>
           ) : null}
         </>
-      ) : tab === 'calendar' ? <CalendarTab s={s} act={act} busy={m.isPending} /> : <EditTab s={s} onSaved={refresh} />}
+      ) : tab === 'calendar' ? <CalendarTab s={s} act={act} busy={m.isPending} /> : <EditTab s={s} onSaved={refresh} onNew={onNew} />}
     </View>
   );
 }
@@ -390,7 +409,8 @@ export default function Planner() {
   const qc = useQueryClient();
   const state = useQuery({ queryKey: ['planner'], queryFn: () => api.planner() });
   const options = useQuery({ queryKey: ['planner-options'], queryFn: () => api.plannerOptions(), staleTime: 5 * 60_000 });
-  const setState = (n: PlannerState) => qc.setQueryData(['planner'], n);
+  const [creating, setCreating] = useState(false);
+  const setState = (n: PlannerState) => { qc.setQueryData(['planner'], n); void qc.invalidateQueries({ queryKey: ['planner-options'] }); setCreating(false); };
   const s = state.data;
   const active = s && s.plan ? (s as Active) : null;
 
@@ -407,7 +427,9 @@ export default function Planner() {
 
   return (
     <Screen refreshing={state.isRefetching} onRefresh={() => void state.refetch()} header={<ScreenHeader title={t('planner.title')} />} bottomPad={40} keyboardShouldPersistTaps="handled">
-      {state.isLoading || options.isLoading ? <><Skeleton h={160} /><Skeleton h={200} /></> : state.isError || options.isError ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => { void state.refetch(); void options.refetch(); }} /> : active ? <Dashboard s={active} setState={setState} /> : options.data ? <Wizard options={options.data} onDone={setState} /> : null}
+      {state.isLoading || options.isLoading ? <><Skeleton h={160} /><Skeleton h={200} /></> : state.isError || options.isError ? <ErrorBox message={t('app.error')} retryLabel={t('app.retry')} onRetry={() => { void state.refetch(); void options.refetch(); }} /> : creating && options.data ? <Wizard options={options.data} onDone={setState} onCancel={() => setCreating(false)} /> : active ? <Dashboard s={active} setState={setState} onNew={() => setCreating(true)} /> : options.data ? (
+        options.data.limits.plansUsed >= options.data.limits.plansMax ? <View style={{ gap: 12 }}><T v="h2">{t('sp.limit.freeUsed')}</T>{premiumBanner(t)}</View> : <View style={{ gap: 12 }}>{!options.data.limits.premium ? <T v="small">{t('sp.limit.free')}</T> : null}<Wizard options={options.data} onDone={setState} /></View>
+      ) : null}
     </Screen>
   );
 }

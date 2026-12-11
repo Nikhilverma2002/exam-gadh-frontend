@@ -8,10 +8,10 @@ import { C, shadow } from '@/theme';
 import { Empty, ErrorBox, ProgressBar, Row, Screen, ScreenHeader, Skeleton, T } from '@/ui';
 
 export default function SubjectTopics() {
-  const { code } = useLocalSearchParams<{ code: string }>();
+  const { code, src } = useLocalSearchParams<{ code: string; src?: string }>();
   const { t, b, num, lang } = useI18n();
   const { api } = useAuth();
-  const lib = useQuery({ queryKey: ['note-library', 'doc', lang], queryFn: () => api.noteLibrary({ lang }) });
+  const lib = useQuery({ queryKey: ['note-library', 'doc', lang, src ?? 'book'], queryFn: () => (src === 'interview' ? api.interviewNotes(lang) : api.noteLibrary({ lang })) });
   const subject = lib.data?.subjects.find((s) => s.code === code);
   const premium = !!lib.data?.premium;
   return (

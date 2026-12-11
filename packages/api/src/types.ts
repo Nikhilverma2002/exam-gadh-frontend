@@ -584,8 +584,16 @@ export interface PlanToday {
 export type PlannerStage = 'prelims' | 'mains';
 export type PlannerDayPart = 'early' | 'morning' | 'afternoon' | 'evening' | 'night';
 export type PlannerLevel = 'beginner' | 'intermediate' | 'advanced';
+export interface PlannerLimits {
+  premium: boolean;
+  plansUsed: number;
+  plansMax: number;
+  editsUsed: number;
+  editsMax: number;
+}
 export interface PlannerOptions {
   targetExam: string | null;
+  limits: PlannerLimits;
   exams: Array<{ id: string; nameEn: string; nameHi: string; shortEn: string; shortHi: string; stages: Array<{ stage: PlannerStage; items: number }> }>;
 }
 export interface PlannerRoutine {
@@ -650,6 +658,7 @@ export type PlannerState =
   | { plan: null }
   | {
       plan: PlannerPlan;
+      limits: PlannerLimits;
       exam: { nameEn: string; nameHi: string; shortEn: string; shortHi: string } | null;
       today: string;
       daysLeft: number | null;
@@ -665,6 +674,20 @@ export interface PlannerCalendar {
 }
 export interface PlannerSubjects {
   subjects: Array<{ subjectCode: string; subjectEn: string; subjectHi: string; topics: number; minutes: number; weakTopics: number; bias: number }>;
+}
+
+export interface NoteSearchItem {
+  id: string;
+  subjectCode: string;
+  titleEn: string;
+  titleHi: string;
+  access: 'free' | 'paid';
+  part: string;
+  subjectEn: string;
+  subjectHi: string;
+  category: 'book' | 'interview' | string;
+  inTitle: boolean;
+  completed: boolean;
 }
 
 // ---------------------------------------------------------------- billing
@@ -791,7 +814,7 @@ export interface NoteLibrarySubject {
   code: string;
   nameEn: string;
   nameHi: string;
-  category?: 'book' | 'current_affairs';
+  category?: 'book' | 'current_affairs' | 'interview';
   lang?: 'en' | 'hi' | null;
   area?: SyllabusArea | null;
   topics: NoteLibraryTopic[];

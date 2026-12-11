@@ -522,7 +522,7 @@ export interface NoteDocument {
   examId: string | null;
   stage: 'prelims' | 'mains' | 'both';
   lang: 'en' | 'hi' | null;
-  category: 'book' | 'current_affairs';
+  category: 'book' | 'current_affairs' | 'interview';
   area?: SyllabusArea | null;
   sort: number;
   published: number;

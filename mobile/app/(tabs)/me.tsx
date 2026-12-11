@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
-import { CalendarCheck, ChevronRight, Crown, Eye, LogOut, MessageCircleQuestion, ShieldCheck } from 'lucide-react-native';
+import { CalendarCheck, ChevronRight, Eye, LogOut, MessageCircleQuestion, ShieldCheck } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { Alert, Switch, Text, View } from 'react-native';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { MistakeSummary, RatingCard } from '@/rating';
+import { MembershipCard, PremiumPill, usePremium } from '@/premium';
 import { C } from '@/theme';
 import { Button, Card, Chip, Row, Screen, Section, T, useTabPad } from '@/ui';
 
@@ -24,7 +25,7 @@ export default function MeTab() {
     void api.updateMe({ language: l }).catch(() => undefined);
   };
   if (!user) return null;
-  const ent = user.entitlements[0];
+  const member = usePremium();
   return (
     <Screen bottomPad={pad}>
       <LinearGradient colors={['#8A76FF', '#5A3DF0', '#2B1C86']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 30, padding: 20, marginTop: 10, alignItems: 'center' }}>
@@ -32,6 +33,7 @@ export default function MeTab() {
           <Text style={{ fontSize: 36, fontWeight: '800', color: C.primary }}>{(user.name[0] ?? '?').toUpperCase()}</Text>
         </View>
         <Text style={{ color: C.white, fontSize: 21, fontWeight: '800', marginTop: 10 }}>{user.name}</Text>
+        {member.premium ? <View style={{ marginTop: 6 }}><PremiumPill /></View> : null}
         <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>{user.email}</Text>
       </LinearGradient>
 
@@ -43,16 +45,7 @@ export default function MeTab() {
       ) : null}
 
       <Section title={t('app.me.plan')}>
-        <Card onPress={() => router.push('/plans')}>
-          <Row>
-            <Crown size={22} color={ent ? C.gold : C.faint} />
-            <View style={{ flex: 1 }}>
-              <T v="h3">{ent ? ent.planId : t('app.me.noPlan')}</T>
-              {ent ? <T v="small">{t('plans.current', { date: date(ent.endsAt) })}</T> : <T v="small">{t('plans.intro')}</T>}
-            </View>
-            <ChevronRight size={20} color={C.faint} />
-          </Row>
-        </Card>
+        <MembershipCard />
       </Section>
 
       <Section title={t('app.tab.mentor')}>
