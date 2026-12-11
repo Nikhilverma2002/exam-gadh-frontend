@@ -580,6 +580,93 @@ export interface PlanToday {
   day: PlanDay | null;
 }
 
+// ---------------------------------------------------------------- self-serve study planner
+export type PlannerStage = 'prelims' | 'mains';
+export type PlannerDayPart = 'early' | 'morning' | 'afternoon' | 'evening' | 'night';
+export type PlannerLevel = 'beginner' | 'intermediate' | 'advanced';
+export interface PlannerOptions {
+  targetExam: string | null;
+  exams: Array<{ id: string; nameEn: string; nameHi: string; shortEn: string; shortHi: string; stages: Array<{ stage: PlannerStage; items: number }> }>;
+}
+export interface PlannerRoutine {
+  hoursPerDay: number;
+  /** 0 = Sunday ... 6 = Saturday */
+  studyDays: number[];
+  /** minutes after midnight (IST) */
+  wakeMin: number;
+  bedMin: number;
+  workStartMin?: number | null;
+  workEndMin?: number | null;
+  window: PlannerDayPart;
+  level: PlannerLevel;
+  remindersOn?: boolean;
+  wakeAlarmOn?: boolean;
+  examDate?: string | null;
+}
+export interface PlannerCreateBody extends PlannerRoutine {
+  examId: string;
+  stage: PlannerStage;
+  subjectBias?: Record<string, number>;
+}
+export type PlannerUpdateBody = Partial<PlannerRoutine> & { subjectBias?: Record<string, number> };
+export type PlannerWarning =
+  | { code: 'LESS_TIME_THAN_SYLLABUS'; itemsLeft: number; extraHoursPerDay: number }
+  | { code: 'NO_FREE_TIME' }
+  | { code: 'NO_SYLLABUS' }
+  | { code: 'WORK_LEAVES_LITTLE_TIME'; freeMinutes: number }
+  | { code: 'EXAM_TOO_CLOSE' };
+export interface PlannerTask {
+  id: string;
+  date: string;
+  startMin: number;
+  minutes: number;
+  type: 'study' | 'practice' | 'revision' | 'mock';
+  topicCode: string | null;
+  subjectCode: string | null;
+  refKind: 'topic' | 'note' | null;
+  refId: string | null;
+  titleEn: string;
+  titleHi: string;
+  subjectEn: string | null;
+  subjectHi: string | null;
+  part: number | null;
+  parts: number | null;
+  status: 'pending' | 'done' | 'skipped';
+}
+export interface PlannerPlan extends Required<Pick<PlannerRoutine, 'hoursPerDay' | 'studyDays' | 'wakeMin' | 'bedMin' | 'window' | 'level' | 'remindersOn' | 'wakeAlarmOn'>> {
+  id: string;
+  examId: string;
+  stage: PlannerStage;
+  examDate: string | null;
+  workStartMin: number | null;
+  workEndMin: number | null;
+  subjectBias: Record<string, number>;
+  startDate: string;
+  endDate: string | null;
+  warnings: PlannerWarning[];
+  stats: { items?: number; studyDays?: number; plannedMinutes?: number; freeMinutesPerDay?: number };
+}
+export type PlannerState =
+  | { plan: null }
+  | {
+      plan: PlannerPlan;
+      exam: { nameEn: string; nameHi: string; shortEn: string; shortHi: string } | null;
+      today: string;
+      daysLeft: number | null;
+      todayTasks: PlannerTask[];
+      upcoming: PlannerTask[];
+      progress: { total: number; done: number; skipped: number; missed: number; pct: number; doneToday: number; todayTotal: number };
+      subjects: Array<{ subjectCode: string; subjectEn: string | null; subjectHi: string | null; total: number; done: number }>;
+    };
+export interface PlannerCalendar {
+  month: string;
+  examDate: string | null;
+  days: Array<{ date: string; total: number; done: number; mock: boolean; minutes: number }>;
+}
+export interface PlannerSubjects {
+  subjects: Array<{ subjectCode: string; subjectEn: string; subjectHi: string; topics: number; minutes: number; weakTopics: number; bias: number }>;
+}
+
 // ---------------------------------------------------------------- billing
 export interface BillingPlan {
   id: string;
