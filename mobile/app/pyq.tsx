@@ -11,18 +11,26 @@ import { Button, Badge, Card, Empty, ErrorBox, Row, Screen, ScreenHeader, Sectio
 function SyllabusLink({ exam }: { exam: Exam }) {
   const { t, b } = useI18n();
   const { api } = useAuth();
-  const q = useQuery({ queryKey: ['syllabus', exam.id, 'mains'], queryFn: () => api.syllabus(exam.id, 'mains'), enabled: exam.hasMains, staleTime: 10 * 60_000 });
-  if (!q.data || q.data.papers.length === 0) return null;
+  const pre = useQuery({ queryKey: ['syllabus', exam.id, 'prelims'], queryFn: () => api.syllabus(exam.id, 'prelims'), staleTime: 10 * 60_000 });
+  const mains = useQuery({ queryKey: ['syllabus', exam.id, 'mains'], queryFn: () => api.syllabus(exam.id, 'mains'), enabled: exam.hasMains, staleTime: 10 * 60_000 });
+  const stages = [
+    { st: 'prelims' as const, ok: (pre.data?.papers.length ?? 0) > 0, tone: 'mint' as const },
+    { st: 'mains' as const, ok: (mains.data?.papers.length ?? 0) > 0, tone: 'pink' as const },
+  ].filter((x) => x.ok);
   return (
-    <Card style={{ marginBottom: 10 }} onPress={() => router.push(`/syllabus?exam=${exam.id}&stage=mains`)}>
-      <Row>
-        <Sticker icon={ScrollText} tone="mint" size={46} />
-        <View style={{ flex: 1 }}>
-          <T v="h3">{t('pyq.syllabus.open', { s: b(exam.shortEn, exam.shortHi) })}</T>
-          <T v="small">{t('pyq.stage.mains')} · {t('pyq.syllabus.sub')}</T>
-        </View>
-      </Row>
-    </Card>
+    <>
+      {stages.map((x) => (
+        <Card key={x.st} style={{ marginBottom: 10 }} onPress={() => router.push(`/syllabus?exam=${exam.id}&stage=${x.st}`)}>
+          <Row>
+            <Sticker icon={ScrollText} tone={x.tone} size={46} />
+            <View style={{ flex: 1 }}>
+              <T v="h3">{t('pyq.syllabus.open', { s: b(exam.shortEn, exam.shortHi) })}</T>
+              <T v="small">{t(x.st === 'prelims' ? 'pyq.stage.prelims' : 'pyq.stage.mains')} · {t('pyq.syllabus.sub')}</T>
+            </View>
+          </Row>
+        </Card>
+      ))}
+    </>
   );
 }
 
