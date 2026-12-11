@@ -631,7 +631,7 @@ export interface PlannerTask {
   type: 'study' | 'practice' | 'revision' | 'mock';
   topicCode: string | null;
   subjectCode: string | null;
-  refKind: 'topic' | 'note' | null;
+  refKind: 'topic' | 'note' | 'syllabus' | null;
   refId: string | null;
   titleEn: string;
   titleHi: string;
@@ -676,6 +676,22 @@ export interface PlannerSubjects {
   subjects: Array<{ subjectCode: string; subjectEn: string; subjectHi: string; topics: number; minutes: number; weakTopics: number; bias: number }>;
 }
 
+export interface OfficialSyllabus {
+  examId: string;
+  stage: PlannerStage;
+  papers: Array<{
+    paperCode: string;
+    paperNo: number;
+    paperEn: string;
+    paperHi: string;
+    noteEn: string;
+    noteHi: string;
+    marks: number;
+    minutes: number;
+    notesCode: string | null;
+    parts: Array<{ partNo: number; partEn: string; partHi: string; units: Array<{ id: string; code: string; nameEn: string; nameHi: string; detailEn: string; detailHi: string; studyMin: number }> }>;
+  }>;
+}
 export interface NoteSearchItem {
   id: string;
   subjectCode: string;

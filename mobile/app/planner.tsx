@@ -124,7 +124,7 @@ function Wizard({ options, onDone, onCancel }: { options: PlannerOptions; onDone
 }
 
 // ---------------------------------------------------------------- today
-function TaskRow({ task, onAct, busy }: { task: PlannerTask; onAct: (a: 'done' | 'skip' | 'undo' | 'tomorrow') => void; busy?: boolean }) {
+function TaskRow({ task, onAct, busy, notes }: { task: PlannerTask; onAct: (a: 'done' | 'skip' | 'undo' | 'tomorrow') => void; busy?: boolean; notes?: Record<string, string> }) {
   const { t, b } = useI18n();
   const k = TYPE[task.type];
   const done = task.status === 'done';
@@ -146,6 +146,7 @@ function TaskRow({ task, onAct, busy }: { task: PlannerTask; onAct: (a: 'done' |
         <Row gap={14} style={{ paddingLeft: 46 }}>
           <Pressable onPress={() => onAct('tomorrow')} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.primary, fontWeight: '700', fontSize: 13 }}>{t('sp.tomorrow')}</Text></Pressable>
           <Pressable onPress={() => onAct('skip')} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.muted, fontWeight: '700', fontSize: 13 }}>{t('sp.skip')}</Text></Pressable>
+          {task.subjectCode && notes?.[task.subjectCode] ? <Pressable onPress={() => router.push(`/notes/s/${notes[task.subjectCode!]}`)} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.mintDark, fontWeight: '700', fontSize: 13 }}>{t('sp.openNotes')}</Text></Pressable> : null}
         </Row>
       ) : null}
     </Card>
@@ -178,7 +179,7 @@ function Warnings({ list }: { list: PlannerWarning[] }) {
 
 const nextDay = (ymd: string) => new Date(new Date(`${ymd}T00:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
 
-function TodayTab({ s, act, busy, reschedule }: { s: Active; act: (t: PlannerTask, a: 'done' | 'skip' | 'undo' | 'tomorrow') => void; busy: boolean; reschedule: () => void }) {
+function TodayTab({ s, act, busy, reschedule, notes }: { s: Active; act: (t: PlannerTask, a: 'done' | 'skip' | 'undo' | 'tomorrow') => void; busy: boolean; reschedule: () => void; notes: Record<string, string> }) {
   const { t, date } = useI18n();
   const pending = s.todayTasks.filter((x) => x.status === 'pending').length;
   return (
@@ -197,7 +198,7 @@ function TodayTab({ s, act, busy, reschedule }: { s: Active; act: (t: PlannerTas
       </Row>
       {s.todayTasks.length === 0 ? (
         <Card style={{ alignItems: 'center', gap: 6, paddingVertical: 22 }}><T v="body" center>{t('sp.freeDay')}</T></Card>
-      ) : s.todayTasks.map((x) => <TaskRow key={x.id} task={x} busy={busy} onAct={(a) => act(x, a)} />)}
+      ) : s.todayTasks.map((x) => <TaskRow key={x.id} task={x} busy={busy} notes={notes} onAct={(a) => act(x, a)} />)}
       {pending === 0 && s.todayTasks.length > 0 ? <Card style={{ backgroundColor: C.successSoft, alignItems: 'center' }}><T v="h3" color={C.success}>{t('sp.allDone')}</T></Card> : null}
       {s.upcoming.length ? (
         <Section title={t('sp.upcoming')}>
@@ -225,7 +226,7 @@ function useTitle(x: PlannerTask) {
 }
 
 // ---------------------------------------------------------------- calendar
-function CalendarTab({ s, act, busy }: { s: Active; act: (t: PlannerTask, a: 'done' | 'skip' | 'undo' | 'tomorrow') => void; busy: boolean }) {
+function CalendarTab({ s, act, busy, notes }: { s: Active; act: (t: PlannerTask, a: 'done' | 'skip' | 'undo' | 'tomorrow') => void; busy: boolean; notes: Record<string, string> }) {
   const { t, date, num } = useI18n();
   const { api } = useAuth();
   const [month, setMonth] = useState(s.today.slice(0, 7));
@@ -274,7 +275,7 @@ function CalendarTab({ s, act, busy }: { s: Active; act: (t: PlannerTask, a: 'do
         </Row>
       </Card>
       <T v="h3">{date(sel)}</T>
-      {day.isLoading ? <Skeleton h={80} /> : (day.data?.tasks ?? []).length === 0 ? <T v="muted">{t('sp.freeDay')}</T> : day.data!.tasks.map((x) => <TaskRow key={x.id} task={x} busy={busy} onAct={(a) => act(x, a)} />)}
+      {day.isLoading ? <Skeleton h={80} /> : (day.data?.tasks ?? []).length === 0 ? <T v="muted">{t('sp.freeDay')}</T> : day.data!.tasks.map((x) => <TaskRow key={x.id} task={x} busy={busy} notes={notes} onAct={(a) => act(x, a)} />)}
     </View>
   );
 }
@@ -358,6 +359,8 @@ function Dashboard({ s, setState, onNew }: { s: Active; setState: (n: PlannerSta
     onError: (e) => Alert.alert(e instanceof ApiError && e.code === 'IN_WORK_TIME' ? t('sp.err.work') : e instanceof ApiError ? e.message : t('app.error')),
   });
   const resched = useMutation({ mutationFn: () => api.plannerReschedule(), onSuccess: refresh });
+  const syl = useQuery({ queryKey: ['syllabus', s.plan.examId, s.plan.stage], queryFn: () => api.syllabus(s.plan.examId, s.plan.stage), staleTime: 10 * 60_000 });
+  const notes: Record<string, string> = Object.fromEntries((syl.data?.papers ?? []).filter((p) => p.notesCode).map((p) => [p.paperCode, p.notesCode!]));
   const act = (x: PlannerTask, a: 'done' | 'skip' | 'undo' | 'tomorrow') => m.mutate({ t: x, a });
   const pr = s.progress;
   return (
@@ -384,7 +387,7 @@ function Dashboard({ s, setState, onNew }: { s: Active; setState: (n: PlannerSta
 
       {tab === 'today' ? (
         <>
-          <TodayTab s={s} act={act} busy={m.isPending || resched.isPending} reschedule={() => resched.mutate()} />
+          <TodayTab s={s} act={act} busy={m.isPending || resched.isPending} reschedule={() => resched.mutate()} notes={notes} />
           {s.subjects.length ? (
             <Section title={t('sp.bySubject')}>
               <Card style={{ gap: 12 }}>
@@ -398,7 +401,7 @@ function Dashboard({ s, setState, onNew }: { s: Active; setState: (n: PlannerSta
             </Section>
           ) : null}
         </>
-      ) : tab === 'calendar' ? <CalendarTab s={s} act={act} busy={m.isPending} /> : <EditTab s={s} onSaved={refresh} onNew={onNew} />}
+      ) : tab === 'calendar' ? <CalendarTab s={s} act={act} busy={m.isPending} notes={notes} /> : <EditTab s={s} onSaved={refresh} onNew={onNew} />}
     </View>
   );
 }
